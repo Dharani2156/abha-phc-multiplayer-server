@@ -1,0 +1,3515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="aurora">
+  <title>ABHA Multi-Parameter PHC Screening Kiosk — 3D Multiplayer Clinic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Aurora Page and Surfaces */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      /* Text */
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      /* Borders */
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      /* Accents */
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data series */
+      --data-1: #63c7d6;
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+
+      /* Fonts */
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --hud-backdrop: color-mix(in srgb, #0c1214 86%, transparent);
+      --modal-backdrop: color-mix(in srgb, #080d0f 78%, transparent);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+      --amber-tint: color-mix(in srgb, var(--data-3) 14%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 14%, transparent);
+
+      /* Shared semantic tokens */
+      --positive: var(--tertiary);
+      --warning: var(--data-3);
+      --focus: var(--primary);
+
+      /* Type scale — Focused Tool */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Typography helpers */
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.12;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .display-title { font-size: var(--display-size); }
+    .section-title { font-size: var(--headline-size); }
+    .subhead-title { font-size: var(--subhead-size); }
+
+    .data-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .mono {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--hairline-strong);
+      background: transparent;
+      color: var(--on-surface);
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--body-size);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+      text-decoration: none;
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+      border-color: var(--primary);
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--on-primary-container);
+      border-color: var(--on-primary-container);
+    }
+    .btn-sage {
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border-color: color-mix(in srgb, var(--tertiary) 45%, transparent);
+    }
+    .btn-sage:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--tertiary) 24%, transparent);
+    }
+    .btn-danger {
+      background: var(--error-tint);
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 45%, transparent);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--error) 24%, transparent);
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      font-size: var(--label-size);
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+
+    /* Status chips */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: 2px var(--space-sm);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      background: var(--cyan-tint);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+      white-space: nowrap;
+    }
+    .chip-sage {
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border-color: color-mix(in srgb, var(--tertiary) 35%, transparent);
+    }
+    .chip-amber {
+      background: var(--amber-tint);
+      color: var(--warning);
+      border-color: color-mix(in srgb, var(--warning) 35%, transparent);
+    }
+    .chip-error {
+      background: var(--error-tint);
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 35%, transparent);
+    }
+
+    /* Form Controls */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+    .field-input, .field-select {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      font-size: var(--body-size);
+      transition: border-color var(--dur-micro) var(--ease-out);
+    }
+    .field-select { padding-right: var(--space-xl); }
+    .field-input:focus, .field-select:focus {
+      border-color: var(--primary);
+      outline: none;
+    }
+    .field-row {
+      display: flex;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+    .field-error {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--error);
+      min-height: 1.2em;
+    }
+
+    /* ================= LOBBY / SERVER BROWSER SCREEN ================= */
+    .lobby-shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .lobby-shell * { min-width: 0; }
+
+    .lobby-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--hairline);
+    }
+    .lobby-subtitle {
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      margin: var(--space-xs) 0 0 0;
+    }
+
+    .lobby-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .mission-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-sm);
+    }
+    .mission-option {
+      text-align: left;
+      width: 100%;
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .mission-option:hover {
+      background: var(--surface-container-high);
+      border-color: var(--outline);
+    }
+    .mission-option[aria-checked="true"] {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .mission-option-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .color-swatches {
+      display: flex;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .swatch-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: var(--hairline-strong);
+      background: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+    .swatch-btn[aria-pressed="true"] {
+      border-color: var(--primary);
+      background: var(--primary-container);
+    }
+    .swatch-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: var(--rounded-full);
+      display: inline-block;
+    }
+    .swatch-teal { background: var(--data-1); }
+    .swatch-sage { background: var(--data-2); }
+    .swatch-amber { background: var(--data-3); }
+    .swatch-coral { background: var(--data-4); }
+
+    .server-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .server-card {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-md);
+      transition: border-color var(--dur-micro) var(--ease-out);
+    }
+    .server-card:hover { border-color: var(--primary); }
+
+    .create-room-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--body-size);
+    }
+    table.data-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm);
+      border-bottom: var(--hairline-strong);
+      font-weight: 500;
+    }
+    table.data-table td {
+      padding: var(--space-sm);
+      border-bottom: var(--hairline);
+      vertical-align: middle;
+    }
+    table.data-table th.num, table.data-table td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ================= 3D GAMEPLAY SCREEN & HUD ================= */
+    .game-screen {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      min-height: 620px;
+      overflow: hidden;
+      background: var(--background);
+    }
+    #phc-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 520px;
+      cursor: grab;
+    }
+    #phc-canvas:active { cursor: grabbing; }
+
+    /* Top HUD Bar */
+    .hud-top {
+      position: absolute;
+      top: var(--space-md);
+      left: var(--space-md);
+      right: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      pointer-events: none;
+      z-index: 20;
+    }
+    .hud-pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--hud-backdrop);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xs) var(--space-sm);
+      pointer-events: auto;
+      backdrop-filter: blur(8px);
+    }
+
+    /* Mission Tracker HUD (Right) */
+    .hud-mission {
+      position: absolute;
+      top: 76px;
+      right: var(--space-md);
+      width: min(360px, calc(100vw - 2rem));
+      max-height: calc(100vh - 170px);
+      overflow-y: auto;
+      background: var(--hud-backdrop);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-high);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width var(--dur-short) var(--ease-out);
+      width: 0%;
+    }
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .step-item {
+      padding: var(--space-sm);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--surface-container-low);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .step-item[data-state="done"] {
+      border-color: color-mix(in srgb, var(--tertiary) 45%, transparent);
+      background: color-mix(in srgb, var(--tertiary) 8%, var(--surface-container-low));
+    }
+    .step-item[data-state="active"] {
+      border-color: var(--primary);
+    }
+    .step-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .sensor-sublist {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .sensor-subitem {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: 3px var(--space-xs);
+      border-radius: 4px;
+      background: var(--background);
+      border: var(--hairline);
+    }
+
+    .ecg-box {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    #ecg-canvas {
+      width: 100%;
+      height: 76px;
+      min-height: 76px;
+      display: block;
+    }
+
+    /* Multiplayer Chat Overlay (Bottom Left) */
+    .hud-chat {
+      position: absolute;
+      bottom: var(--space-md);
+      left: var(--space-md);
+      width: min(350px, calc(100vw - 2rem));
+      background: var(--hud-backdrop);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+    .chat-log {
+      height: 120px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: var(--space-xs);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      font-size: 0.85rem;
+    }
+    .chat-msg { line-height: 1.35; word-break: break-word; }
+    .chat-author {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--primary);
+    }
+    .chat-system {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+    }
+
+    /* Context Interaction Prompt & Quick Station Strip (Bottom Center) */
+    .hud-bottom-center {
+      position: absolute;
+      bottom: var(--space-md);
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-sm);
+      z-index: 20;
+      pointer-events: none;
+      max-width: min(560px, calc(100vw - 2rem));
+    }
+    .interact-banner {
+      pointer-events: auto;
+      background: var(--surface-container-high);
+      border: 1px solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .station-nav {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      background: var(--hud-backdrop);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: 4px;
+      backdrop-filter: blur(8px);
+    }
+    .station-nav-btn {
+      min-height: 34px;
+      padding: 4px 8px;
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      cursor: pointer;
+    }
+    .station-nav-btn:hover { color: var(--on-surface); border-color: var(--primary); }
+    .station-nav-btn.req { border-color: var(--warning); color: var(--warning); }
+    .station-nav-btn.done { border-color: var(--tertiary); color: var(--tertiary); }
+
+    /* Controls hint (Top Left below top bar) */
+    .hud-controls-hint {
+      position: absolute;
+      top: 76px;
+      left: var(--space-md);
+      background: var(--hud-backdrop);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    /* Mobile Touch D-Pad */
+    .touch-dpad {
+      position: absolute;
+      bottom: 165px;
+      left: var(--space-md);
+      display: none;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 44px);
+      gap: 4px;
+      z-index: 25;
+    }
+    .touch-dpad.visible { display: grid; }
+    .dpad-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--rounded);
+      border: var(--hairline-strong);
+      background: var(--hud-backdrop);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Modal / Station Drawer Overlay */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--modal-backdrop);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-md);
+      z-index: 50;
+      backdrop-filter: blur(4px);
+    }
+    .modal-card {
+      width: min(760px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--panel-gradient);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--hairline);
+    }
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .metric-tile {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .metric-value {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.5rem;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+    }
+
+    #station-wave-canvas {
+      width: 100%;
+      height: 130px;
+      min-height: 130px;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      display: block;
+    }
+
+    .code-pre {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      color: var(--on-primary-container);
+      overflow-x: auto;
+      max-height: 220px;
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .inline-notice {
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--surface-container-low);
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 960px) {
+      .lobby-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .lobby-shell { padding: var(--space-md); }
+      .hud-mission {
+        top: auto;
+        bottom: 185px;
+        right: var(--space-sm);
+        left: var(--space-sm);
+        width: auto;
+        max-height: 36vh;
+      }
+      .hud-chat {
+        width: calc(100vw - 1rem);
+        left: var(--space-sm);
+        bottom: 64px;
+      }
+      .hud-controls-hint { display: none; }
+      .touch-dpad { display: grid; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== SCREEN 1: PHC ENTRY & ROBLOX-STYLE SERVER BROWSER ==================== -->
+  <main id="lobby-screen" class="lobby-shell">
+    <header class="lobby-header">
+      <div>
+        <div class="data-label">ABHA-Integrated Primary Health Centre • Multi-Parameter Screening Kiosk</div>
+        <h1 class="title display-title">PHC 3D Multiplayer Clinic &amp; Appointment Missions</h1>
+        <p class="lobby-subtitle">
+          Enter your Patient Name and 14-digit ABHA ID, choose an Appointment Mission, and join a players-only 3D PHC server room. Zero bot patients—only real players and Dr. AI Boss at the TinyML triage desk.
+        </p>
+      </div>
+      <div class="field-row">
+        <span id="lobby-ws-status" class="chip chip-sage">BroadcastChannel + WS Hook Ready</span>
+        <button type="button" class="btn btn-sm" onclick="openWsInspector()">
+          <i data-lucide="radio" aria-hidden="true"></i>
+          <span>WS Client Hooks</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="lobby-grid">
+      <!-- Left: Patient Identity & Appointment Mission Picker -->
+      <section class="panel" aria-labelledby="checkin-heading">
+        <h2 id="checkin-heading" class="title section-title">1. Patient Identity &amp; Appointment Mission</h2>
+        <p class="data-label" style="margin-top: var(--space-xs);">Required before entering any PHC server</p>
+
+        <div style="display: flex; flex-direction: column; gap: var(--space-md); margin-top: var(--space-md);">
+          <div class="field-group">
+            <label for="input-patient-name" class="field-label">Patient Full Name</label>
+            <input id="input-patient-name" type="text" class="field-input" maxlength="32" value="Aarav Sharma" placeholder="Enter patient name" oninput="clearLobbyError()">
+          </div>
+
+          <div class="field-group">
+            <label for="input-abha-id" class="field-label">14-Digit ABHA ID (Health Account)</label>
+            <div class="field-row">
+              <input id="input-abha-id" type="text" class="field-input mono" style="flex: 1;" maxlength="17" value="27-4819-6204-8315" placeholder="XX-XXXX-XXXX-XXXX" oninput="formatAbhaInput(this)">
+              <button type="button" class="btn" onclick="generateDemoAbha()">Generate ID</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Player Scrub Accent Color</span>
+            <div class="color-swatches" role="group" aria-label="Player scrub color">
+              <button type="button" class="swatch-btn" data-color="teal" aria-pressed="true" onclick="selectAvatarColor('teal', this)">
+                <span class="swatch-dot swatch-teal"></span><span>Teal</span>
+              </button>
+              <button type="button" class="swatch-btn" data-color="sage" aria-pressed="false" onclick="selectAvatarColor('sage', this)">
+                <span class="swatch-dot swatch-sage"></span><span>Sage</span>
+              </button>
+              <button type="button" class="swatch-btn" data-color="amber" aria-pressed="false" onclick="selectAvatarColor('amber', this)">
+                <span class="swatch-dot swatch-amber"></span><span>Amber</span>
+              </button>
+              <button type="button" class="swatch-btn" data-color="coral" aria-pressed="false" onclick="selectAvatarColor('coral', this)">
+                <span class="swatch-dot swatch-coral"></span><span>Coral</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="select-vital-profile" class="field-label">Physiological Vital Profile (For Testing TinyML Triage)</label>
+            <select id="select-vital-profile" class="field-select">
+              <option value="healthy">Balanced Baseline (Expected: Low Risk)</option>
+              <option value="moderate">Borderline Hypertension &amp; Glucose (Expected: Moderate Risk)</option>
+              <option value="high">Acute Cardiac &amp; Hypoxia Pattern (Expected: High Risk)</option>
+              <option value="random">Randomized Clinical Presentation</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Select Appointment Mission</span>
+            <div id="mission-selector-list" class="mission-grid" role="radiogroup" aria-label="Appointment missions"></div>
+          </div>
+
+          <div id="lobby-error" class="field-error" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Right: Roblox-Style PHC Server Browser & Persistent Leaderboard -->
+      <div style="display: flex; flex-direction: column; gap: var(--space-lg);">
+        <section class="panel" aria-labelledby="servers-heading">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-sm);">
+            <div>
+              <h2 id="servers-heading" class="title section-title">2. PHC Server Browser (Players-Only Rooms)</h2>
+              <p class="data-label" style="margin-top: 2px;">Join an active Primary Health Centre ward or create a private room</p>
+            </div>
+            <span class="chip">Zero Bot Patients • Dr. AI Boss Active</span>
+          </div>
+
+          <div id="server-list" class="server-list" style="margin-top: var(--space-md);"></div>
+
+          <div class="well" style="margin-top: var(--space-md);">
+            <div class="data-label" style="margin-bottom: var(--space-sm);">Create New PHC Server Room</div>
+            <div class="create-room-grid">
+              <div class="field-group">
+                <label for="new-room-name" class="field-label">PHC Room Name</label>
+                <input id="new-room-name" type="text" class="field-input" maxlength="28" placeholder="e.g., Ward 09 Screening">
+              </div>
+              <div class="field-group">
+                <label for="new-room-region" class="field-label">Facility Code</label>
+                <input id="new-room-region" type="text" class="field-input mono" maxlength="14" value="PHC-NEW-10">
+              </div>
+              <div class="field-group">
+                <label for="new-room-sync" class="field-label">Sync Mode</label>
+                <select id="new-room-sync" class="field-select">
+                  <option value="online">HL7 FHIR R4 Cloud</option>
+                  <option value="offline">Offline MicroSD Queue</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-primary" onclick="createAndJoinServer()">
+                <i data-lucide="plus-circle" aria-hidden="true"></i>
+                <span>Create &amp; Enter PHC</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="leaderboard-heading">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--space-sm);">
+            <div>
+              <h2 id="leaderboard-heading" class="title section-title">PHC Appointment Clearance Leaderboard</h2>
+              <p class="data-label">Persisted across sessions • Mission Score, TinyML Triage &amp; Earned Badges</p>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="clearLeaderboard(this)">Reset History</button>
+          </div>
+          <div id="leaderboard-container" class="table-wrap"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== SCREEN 2: 3D PHC CLINIC & KIOSK GAME ==================== -->
+  <section id="game-screen" class="game-screen hidden" aria-label="3D PHC Clinic Simulator">
+    <canvas id="phc-canvas"></canvas>
+
+    <!-- Top Compact HUD -->
+    <div class="hud-top">
+      <div class="hud-pill-group">
+        <span id="hud-room-badge" class="chip">PHC-BLR-01</span>
+        <span id="hud-player-count" class="chip chip-sage">1 Real Player • 0 Bots</span>
+        <span id="hud-patient-tag" class="mono" style="font-size: var(--label-size); color: var(--on-surface-variant);"></span>
+      </div>
+
+      <div class="hud-pill-group">
+        <button type="button" id="hud-sync-toggle" class="btn btn-sm" onclick="toggleNetworkMode()">
+          <i data-lucide="cloud" aria-hidden="true"></i>
+          <span id="hud-sync-label">HL7 FHIR R4 Online</span>
+        </button>
+        <span id="hud-solar-badge" class="chip chip-sage">Solar/LiFePO4 94%</span>
+        <button type="button" class="btn btn-sm" onclick="openWsInspector()">
+          <i data-lucide="radio" aria-hidden="true"></i>
+          <span>WS Hook</span>
+        </button>
+        <button type="button" class="btn btn-sm" onclick="toggleMissionHud()">
+          <i data-lucide="list-checks" aria-hidden="true"></i>
+          <span>Mission HUD</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-danger" onclick="exitPhcToLobby()">
+          <i data-lucide="log-out" aria-hidden="true"></i>
+          <span>Exit / Leave PHC</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Controls Hint -->
+    <div class="hud-controls-hint">
+      WASD / Arrows: Walk • Shift: Sprint • Drag Mouse: Camera Orbit • E: Use Station / Consult Dr. AI Boss
+    </div>
+
+    <!-- Live Mission Tracker HUD (Top Right) -->
+    <aside id="mission-hud" class="hud-mission" aria-label="Appointment Mission Tracker">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+        <div>
+          <div class="data-label">Appointment Mission</div>
+          <div id="hud-mission-title" class="title subhead-title" style="margin-top: 2px;">Routine Wellness Screening</div>
+        </div>
+        <span id="hud-mission-timer" class="chip mono">00:00</span>
+      </div>
+
+      <div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+          <span class="data-label">Mission Progress</span>
+          <span id="hud-progress-pct" class="mono" style="font-size: var(--label-size); color: var(--primary);">0%</span>
+        </div>
+        <div class="progress-track"><div id="hud-progress-fill" class="progress-fill"></div></div>
+      </div>
+
+      <!-- Live ECG & Telemetry Strip -->
+      <div class="ecg-box">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span class="data-label">AD8232 Live Telemetry</span>
+          <span id="hud-live-vitals" class="mono" style="font-size: var(--label-size); color: var(--tertiary);">HR -- BPM • SpO2 --%</span>
+        </div>
+        <canvas id="ecg-canvas"></canvas>
+      </div>
+
+      <ol id="hud-step-list" class="step-list"></ol>
+    </aside>
+
+    <!-- Multiplayer Chat Overlay (Bottom Left) -->
+    <div class="hud-chat" aria-label="Multiplayer Clinic Chat">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span class="data-label">PHC Players-Only Chat</span>
+        <span id="chat-ws-pill" class="mono" style="font-size: 0.7rem; color: var(--tertiary);">Mesh Live</span>
+      </div>
+      <div id="chat-log" class="chat-log" aria-live="polite"></div>
+      <form class="field-row" onsubmit="handleChatSubmit(event)">
+        <div class="field-group" style="flex: 1;">
+          <label for="chat-input" class="field-label" style="font-size: 0.65rem;">Message clinic players</label>
+          <input id="chat-input" type="text" class="field-input" style="min-height: 36px; padding: 4px 8px;" maxlength="120" placeholder="Type message &amp; press Enter">
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm" style="min-height: 36px;">Send</button>
+      </form>
+    </div>
+
+    <!-- Bottom Center: Proximity Prompt + Quick Station Guide -->
+    <div class="hud-bottom-center">
+      <div id="interact-prompt" class="interact-banner hidden">
+        <div>
+          <div id="interact-label" class="title" style="font-size: 0.95rem;">ABHA Screening Kiosk</div>
+          <div id="interact-sub" class="data-label">Press E or click Interact to open</div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="triggerNearestInteraction()">Interact [E]</button>
+      </div>
+
+      <div id="station-quick-nav" class="station-nav" aria-label="Walk-to station shortcuts"></div>
+    </div>
+
+    <!-- Touch D-Pad (Visible on mobile or toggled) -->
+    <div id="touch-dpad" class="touch-dpad" aria-label="On-screen movement controls">
+      <span></span>
+      <button type="button" class="dpad-btn" onpointerdown="setTouchMove('up', true)" onpointerup="setTouchMove('up', false)" onpointerleave="setTouchMove('up', false)">W</button>
+      <span></span>
+      <button type="button" class="dpad-btn" onpointerdown="setTouchMove('left', true)" onpointerup="setTouchMove('left', false)" onpointerleave="setTouchMove('left', false)">A</button>
+      <button type="button" class="dpad-btn" onpointerdown="setTouchMove('down', true)" onpointerup="setTouchMove('down', false)" onpointerleave="setTouchMove('down', false)">S</button>
+      <button type="button" class="dpad-btn" onpointerdown="setTouchMove('right', true)" onpointerup="setTouchMove('right', false)" onpointerleave="setTouchMove('right', false)">D</button>
+    </div>
+  </section>
+
+  <!-- ==================== MODAL: STATION / KIOSK / DOCTOR AI BOSS ==================== -->
+  <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div id="modal-kicker" class="data-label">PHC Hardware Module</div>
+          <h2 id="modal-title" class="title section-title" style="margin-top: 2px;">Station Title</h2>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="closeActiveModal()">Close [Esc]</button>
+      </div>
+      <div id="modal-body" style="display: flex; flex-direction: column; gap: var(--space-md);"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: WEBSOCKET CLIENT HOOK INSPECTOR ==================== -->
+  <div id="ws-modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ws-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="data-label">Multiplayer Transport &amp; Telemetry Bridge</div>
+          <h2 id="ws-modal-title" class="title section-title" style="margin-top: 2px;">WebSocket Client Hooks &amp; BroadcastChannel Mesh</h2>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="closeWsInspector()">Close</button>
+      </div>
+
+      <p style="margin: 0; color: var(--on-surface-variant);">
+        Real-time player coordinates, clinic chat, and ABHA telemetry automatically synchronize across open browser tabs via <span class="mono">BroadcastChannel('phc-clinic-sync-v1')</span>. You can also bind a live WebSocket endpoint below to stream packets through <span class="mono">window.PhcWsClient</span>.
+      </p>
+
+      <div class="field-row">
+        <div class="field-group" style="flex: 1;">
+          <label for="ws-endpoint-input" class="field-label">Optional WebSocket Endpoint</label>
+          <input id="ws-endpoint-input" type="text" class="field-input mono" placeholder="wss://phc-relay.example.com/ws">
+        </div>
+        <button type="button" class="btn btn-primary" onclick="connectCustomWebSocket()">Attach WS Hook</button>
+      </div>
+
+      <div id="ws-hook-status" class="inline-notice mono" style="font-size: var(--label-size);">
+        Transport: Local Cross-Tab BroadcastChannel Mesh Active • Outbound Hook Ready
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Recent Multiplayer &amp; FHIR Event Packets</span>
+        <pre id="ws-packet-log" class="code-pre">Waiting for clinic events...</pre>
+      </div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    /* =========================================================================
+       DATA DEFINITIONS & CLINICAL CONSTANTS
+       ========================================================================= */
+    const MISSIONS = [
+      {
+        id: `routine_wellness`,
+        name: `Routine Wellness Screening`,
+        badge: `Wellness Pioneer`,
+        baseScore: 400,
+        estTime: `2–3 min`,
+        description: `Baseline PHC vitals intake: Weight & BMI, IR Temperature, and Pulse Oximetry before Dr. AI Boss review.`,
+        sensors: [`hx711`, `mlx90614`, `max30102`]
+      },
+      {
+        id: `cardiac_hypertension`,
+        name: `Cardiac & Hypertension Checkup`,
+        badge: `Cardiac Guardian`,
+        baseScore: 550,
+        estTime: `3–4 min`,
+        description: `Focused cardiovascular screening with 3-lead AD8232 ECG, UART Blood Pressure cuff, and SpO2 clip.`,
+        sensors: [`ad8232`, `uart_bp`, `max30102`]
+      },
+      {
+        id: `diabetes_metabolic`,
+        name: `Diabetes & Metabolic Follow-Up`,
+        badge: `Metabolic Sentinel`,
+        baseScore: 500,
+        estTime: `3 min`,
+        description: `Metabolic panel combining GT101 blood glucometer, HX711 body mass platform, and UART BP cuff.`,
+        sensors: [`gt101`, `hx711`, `uart_bp`]
+      },
+      {
+        id: `full_clearance`,
+        name: `Full 7-Sensor PHC Clearance`,
+        badge: `PHC Master Clearance`,
+        baseScore: 1000,
+        estTime: `5–6 min`,
+        description: `Comprehensive multi-parameter ABHA screening across all 7 hardware sensor stations + Audiometry.`,
+        sensors: [`ad8232`, `max30102`, `mlx90614`, `hx711`, `uart_bp`, `gt101`, `pcm5102`]
+      }
+    ];
+
+    const SENSORS = {
+      ad8232: {
+        id: `ad8232`,
+        short: `AD8232 ECG`,
+        title: `AD8232 3-Lead ECG Module`,
+        chip: `ECG / HRV`,
+        interface: `Analog 12-bit ADC @ 360 Hz (STM32)`,
+        pos: { x: -7.6, z: -4.2 },
+        color: 0x63c7d6,
+        desc: `Single-lead biopotential front-end capturing P-QRS-T waveform, heart rate (BPM), and QRS rhythm regularity.`
+      },
+      max30102: {
+        id: `max30102`,
+        short: `MAX30102 SpO2`,
+        title: `MAX30102 Pulse Oximeter Finger Clip`,
+        chip: `SpO2 / PPG`,
+        interface: `I2C 400 kHz Optical Red/IR LED`,
+        pos: { x: -7.6, z: 0.4 },
+        color: 0xf27474,
+        desc: `Reflective optical pulse oximetry clip measuring arterial oxygen saturation (%) and peripheral perfusion index.`
+      },
+      mlx90614: {
+        id: `mlx90614`,
+        short: `MLX90614 Temp`,
+        title: `MLX90614 Non-Contact IR Thermometer`,
+        chip: `IR Temp`,
+        interface: `SMBus / I2C Infrared Thermopile`,
+        pos: { x: -7.6, z: 4.8 },
+        color: 0xe8b954,
+        desc: `Medical-grade infrared thermopile sensing forehead surface temperature without skin contact.`
+      },
+      hx711: {
+        id: `hx711`,
+        short: `HX711 Weight`,
+        title: `HX711 Load-Cell Weighing Platform`,
+        chip: `Mass / BMI`,
+        interface: `24-bit Bridge ADC + Ultrasonic Stadiometer`,
+        pos: { x: -2.6, z: 5.4 },
+        color: 0x87d69b,
+        desc: `Strain-gauge weighing platform with height pole to compute body weight (kg) and Body Mass Index (kg/m²).`
+      },
+      uart_bp: {
+        id: `uart_bp`,
+        short: `UART BP Cuff`,
+        title: `UART Oscillometric Blood Pressure Cuff`,
+        chip: `NIBP`,
+        interface: `UART 9600 bps Automated Cuff Controller`,
+        pos: { x: 2.6, z: 5.4 },
+        color: 0x63c7d6,
+        desc: `Automated upper-arm pneumatic cuff calculating Systolic, Diastolic, and Mean Arterial Pressure (mmHg).`
+      },
+      gt101: {
+        id: `gt101`,
+        short: `GT101 Glucose`,
+        title: `GT101 Electrochemical Glucometer`,
+        chip: `Glucose`,
+        interface: `UART / Enzymatic Strip Reader`,
+        pos: { x: 7.6, z: 4.6 },
+        color: 0xf08c70,
+        desc: `Capillary blood glucose meter quantifying fasting or random glycemic concentration in mg/dL.`
+      },
+      pcm5102: {
+        id: `pcm5102`,
+        short: `PCM5102 Audio`,
+        title: `PCM5102 Pure-Tone Audiometry Headphones`,
+        chip: `Audiometry`,
+        interface: `I2S 32-bit DAC Clinical Headset`,
+        pos: { x: 7.6, z: 0.2 },
+        color: 0x9fa8da,
+        desc: `Calibrated I2S DAC audiometric headset screening pure-tone hearing thresholds across 1k, 2k, and 4k Hz.`
+      }
+    };
+
+    const KIOSK_POS = { x: 0, z: -2.4 };
+    const DOCTOR_POS = { x: 6.8, z: -5.4 };
+
+    const DEFAULT_SERVERS = [
+      { id: `phc-blr-01`, code: `PHC-BLR-01`, name: `Indiranagar Urban PHC`, region: `Bengaluru Ward 80`, syncMode: `online`, maxPlayers: 12 },
+      { id: `phc-mum-02`, code: `PHC-MUM-02`, name: `Dharavi Screening Hub`, region: `Mumbai Central`, syncMode: `online`, maxPlayers: 12 },
+      { id: `phc-del-04`, code: `PHC-DEL-04`, name: `Saket Rural Outreach`, region: `South Delhi`, syncMode: `offline`, maxPlayers: 8 },
+      { id: `phc-hyd-07`, code: `PHC-HYD-07`, name: `Charminar Solar Clinic`, region: `Hyderabad Zone`, syncMode: `online`, maxPlayers: 10 }
+    ];
+
+    const AVATAR_HEX = {
+      teal: 0x63c7d6,
+      sage: 0x87d69b,
+      amber: 0xe8b954,
+      coral: 0xf08c70
+    };
+
+    /* =========================================================================
+       APPLICATION STATE
+       ========================================================================= */
+    const appState = {
+      playerId: `p_` + Math.random().toString(36).slice(2, 9),
+      patientName: `Aarav Sharma`,
+      abhaId: `27-4819-6204-8315`,
+      avatarColor: `teal`,
+      vitalProfile: `healthy`,
+      selectedMissionId: `routine_wellness`,
+      customServers: [],
+      leaderboard: [],
+
+      // Active room gameplay state
+      inGame: false,
+      activeServer: null,
+      networkMode: `online`, // 'online' or 'offline'
+      microSdQueue: [],
+      solarBatteryPct: 94,
+      missionStartTime: 0,
+      missionElapsedSec: 0,
+      stepAbhaCheckin: false,
+      sensorReadings: {}, // { ad8232: {...}, ... }
+      doctorEvaluation: null,
+      stepSyncDone: false,
+      missionCompleted: false,
+
+      // Multiplayer real players map: id -> { id, name, abhaId, color, x, z, rotY, walking, lastSeen }
+      remotePlayers: {},
+      wsPackets: []
+    };
+
+    /* =========================================================================
+       PERSISTENCE VIA NOTEBOOK SHIM API
+       ========================================================================= */
+    async function loadPersistedState() {
+      try {
+        if (!window.notebookAppApi || typeof window.notebookAppApi.getAppState !== `function`) return;
+        const saved = await window.notebookAppApi.getAppState();
+        if (!saved) return;
+        if (saved.patientName) {
+          appState.patientName = saved.patientName;
+          const nameInput = document.getElementById(`input-patient-name`);
+          if (nameInput) nameInput.value = saved.patientName;
+        }
+        if (saved.abhaId) {
+          appState.abhaId = saved.abhaId;
+          const abhaInput = document.getElementById(`input-abha-id`);
+          if (abhaInput) abhaInput.value = saved.abhaId;
+        }
+        if (saved.avatarColor && AVATAR_HEX[saved.avatarColor]) {
+          appState.avatarColor = saved.avatarColor;
+        }
+        if (saved.selectedMissionId) {
+          appState.selectedMissionId = saved.selectedMissionId;
+        }
+        if (Array.isArray(saved.customServers)) {
+          appState.customServers = saved.customServers;
+        }
+        if (Array.isArray(saved.leaderboard)) {
+          appState.leaderboard = saved.leaderboard;
+        }
+        if (Array.isArray(saved.microSdQueue)) {
+          appState.microSdQueue = saved.microSdQueue;
+        }
+      } catch (err) {
+        console.warn(`State restore skipped:`, err);
+      }
+    }
+
+    async function savePersistedState() {
+      try {
+        if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+        await window.notebookAppApi.setAppState({
+          patientName: appState.patientName,
+          abhaId: appState.abhaId,
+          avatarColor: appState.avatarColor,
+          selectedMissionId: appState.selectedMissionId,
+          customServers: appState.customServers.slice(-6),
+          leaderboard: appState.leaderboard.slice(0, 25),
+          microSdQueue: appState.microSdQueue.slice(-10)
+        });
+      } catch (err) {
+        console.warn(`State save skipped:`, err);
+      }
+    }
+
+    /* =========================================================================
+       WEBSOCKET CLIENT HOOKS & BROADCASTCHANNEL REAL-TIME MULTIPLAYER
+       ========================================================================= */
+    const PhcWsClient = {
+      socket: null,
+      channel: null,
+      endpoint: ``,
+      listeners: {},
+
+      init() {
+        if (typeof BroadcastChannel !== `undefined`) {
+          this.channel = new BroadcastChannel(`phc-clinic-sync-v1`);
+          this.channel.onmessage = (ev) => {
+            if (!ev || !ev.data) return;
+            this._handleIncoming(ev.data, `BroadcastChannel`);
+          };
+        }
+        window.PhcWsClient = this;
+      },
+
+      on(eventType, fn) {
+        if (!this.listeners[eventType]) this.listeners[eventType] = [];
+        this.listeners[eventType].push(fn);
+      },
+
+      attachWebSocket(url) {
+        const cleanUrl = String(url || ``).trim();
+        if (!cleanUrl) return { ok: false, msg: `Enter a ws:// or wss:// endpoint first.` };
+        if (!/^wss?:\/\/.+/i.test(cleanUrl)) {
+          return { ok: false, msg: `Endpoint must begin with ws:// or wss://.` };
+        }
+        try {
+          if (this.socket) {
+            this.socket.close();
+            this.socket = null;
+          }
+          this.endpoint = cleanUrl;
+          const ws = new WebSocket(cleanUrl);
+          ws.onopen = () => {
+            this._logPacket(`WS_OPEN`, { endpoint: cleanUrl });
+            this._updateHookStatus(`Connected to ${cleanUrl} + BroadcastChannel Mesh`);
+            this.send(`PLAYER_JOIN`, {
+              roomId: appState.activeServer ? appState.activeServer.id : `lobby`,
+              name: appState.patientName,
+              abhaId: appState.abhaId,
+              color: appState.avatarColor
+            });
+          };
+          ws.onmessage = (msgEv) => {
+            try {
+              const parsed = JSON.parse(msgEv.data);
+              this._handleIncoming(parsed, `WebSocket`);
+            } catch (e) {
+              this._logPacket(`WS_RAW`, { raw: String(msgEv.data).slice(0, 120) });
+            }
+          };
+          ws.onerror = () => {
+            this._updateHookStatus(`WebSocket unreachable (sandboxed or offline) — BroadcastChannel Mesh remains active`);
+          };
+          ws.onclose = () => {
+            this._logPacket(`WS_CLOSE`, { endpoint: cleanUrl });
+          };
+          this.socket = ws;
+          return { ok: true, msg: `Attempting WebSocket hook to ${cleanUrl}...` };
+        } catch (err) {
+          return { ok: false, msg: `WebSocket hook blocked by environment; BroadcastChannel Mesh stays active.` };
+        }
+      },
+
+      send(type, payload) {
+        const packet = {
+          type,
+          senderId: appState.playerId,
+          roomId: appState.activeServer ? appState.activeServer.id : `lobby`,
+          ts: Date.now(),
+          payload
+        };
+        if (this.channel) {
+          try { this.channel.postMessage(packet); } catch (e) {}
+        }
+        if (this.socket && this.socket.readyState === 1) {
+          try { this.socket.send(JSON.stringify(packet)); } catch (e) {}
+        }
+        if (type !== `PLAYER_POS`) {
+          this._logPacket(`OUT:${type}`, payload);
+        }
+      },
+
+      _handleIncoming(packet, source) {
+        if (!packet || packet.senderId === appState.playerId) return;
+        const handlers = this.listeners[packet.type] || [];
+        handlers.forEach((fn) => fn(packet, source));
+        if (packet.type !== `PLAYER_POS`) {
+          this._logPacket(`IN:${packet.type} (${source})`, packet.payload);
+        }
+      },
+
+      _logPacket(tag, payload) {
+        const stamp = new Date().toLocaleTimeString();
+        appState.wsPackets.unshift(`[${stamp}] ${tag} ${JSON.stringify(payload)}`);
+        if (appState.wsPackets.length > 24) appState.wsPackets.length = 24;
+        const pre = document.getElementById(`ws-packet-log`);
+        if (pre) pre.textContent = appState.wsPackets.join(`\n`);
+      },
+
+      _updateHookStatus(text) {
+        const el = document.getElementById(`ws-hook-status`);
+        if (el) el.textContent = text;
+      }
+    };
+
+    /* =========================================================================
+       LOBBY & SERVER BROWSER LOGIC
+       ========================================================================= */
+    function renderMissionSelector() {
+      const container = document.getElementById(`mission-selector-list`);
+      if (!container) return;
+      container.innerHTML = MISSIONS.map((m) => {
+        const selected = appState.selectedMissionId === m.id;
+        return `
+          <button type="button" class="mission-option" role="radio" aria-checked="${selected}" onclick="selectMission('${m.id}')">
+            <div class="mission-option-head">
+              <strong style="font-family: var(--font-headline);">${m.name}</strong>
+              <span class="chip ${m.id === 'full_clearance' ? 'chip-amber' : 'chip-sage'}">${m.baseScore} pts • ${m.sensors.length} Sensors</span>
+            </div>
+            <div style="font-size: 0.88rem; color: var(--on-surface-variant);">${m.description}</div>
+            <div class="mono" style="font-size: var(--label-size); color: var(--primary);">Badge: ${m.badge} • Est. ${m.estTime}</div>
+          </button>
+        `;
+      }).join(``);
+    }
+
+    function selectMission(missionId) {
+      appState.selectedMissionId = missionId;
+      renderMissionSelector();
+      savePersistedState();
+    }
+
+    function selectAvatarColor(colorKey, btnEl) {
+      appState.avatarColor = colorKey;
+      document.querySelectorAll(`.swatch-btn`).forEach((b) => b.setAttribute(`aria-pressed`, `false`));
+      if (btnEl) btnEl.setAttribute(`aria-pressed`, `true`);
+      savePersistedState();
+    }
+
+    function formatAbhaInput(inputEl) {
+      const digits = inputEl.value.replace(/\D/g, ``).slice(0, 14);
+      const parts = [];
+      if (digits.length > 0) parts.push(digits.slice(0, 2));
+      if (digits.length > 2) parts.push(digits.slice(2, 6));
+      if (digits.length > 6) parts.push(digits.slice(6, 10));
+      if (digits.length > 10) parts.push(digits.slice(10, 14));
+      inputEl.value = parts.join(`-`);
+      clearLobbyError();
+    }
+
+    function generateDemoAbha() {
+      const r = (len) => Array.from({ length: len }, () => Math.floor(Math.random() * 10)).join(``);
+      const id = `${10 + Math.floor(Math.random() * 89)}-${r(4)}-${r(4)}-${r(4)}`;
+      const input = document.getElementById(`input-abha-id`);
+      if (input) input.value = id;
+      clearLobbyError();
+    }
+
+    function clearLobbyError() {
+      const el = document.getElementById(`lobby-error`);
+      if (el) el.textContent = ``;
+    }
+
+    function validateEntryForm() {
+      const nameInput = document.getElementById(`input-patient-name`);
+      const abhaInput = document.getElementById(`input-abha-id`);
+      const profileSelect = document.getElementById(`select-vital-profile`);
+      const errEl = document.getElementById(`lobby-error`);
+
+      const name = (nameInput ? nameInput.value : ``).trim();
+      const abha = (abhaInput ? abhaInput.value : ``).trim();
+      const digits = abha.replace(/\D/g, ``);
+
+      if (name.length < 2) {
+        if (errEl) errEl.textContent = `Enter a valid Patient Name (at least 2 characters) before joining a PHC room.`;
+        if (nameInput) nameInput.focus();
+        return false;
+      }
+      if (digits.length !== 14) {
+        if (errEl) errEl.textContent = `Enter a 14-digit ABHA ID (XX-XXXX-XXXX-XXXX) or click Generate ID.`;
+        if (abhaInput) abhaInput.focus();
+        return false;
+      }
+
+      appState.patientName = name;
+      appState.abhaId = `${digits.slice(0,2)}-${digits.slice(2,6)}-${digits.slice(6,10)}-${digits.slice(10,14)}`;
+      if (abhaInput) abhaInput.value = appState.abhaId;
+      appState.vitalProfile = profileSelect ? profileSelect.value : `healthy`;
+      savePersistedState();
+      return true;
+    }
+
+    function getAllServers() {
+      return [...DEFAULT_SERVERS, ...appState.customServers];
+    }
+
+    function countRealPlayersInRoom(roomId) {
+      const now = Date.now();
+      let count = 0;
+      Object.values(appState.remotePlayers).forEach((p) => {
+        if (p.roomId === roomId && now - p.lastSeen < 10000) count++;
+      });
+      if (appState.inGame && appState.activeServer && appState.activeServer.id === roomId) {
+        count += 1;
+      }
+      return count;
+    }
+
+    function renderServerBrowser() {
+      const listEl = document.getElementById(`server-list`);
+      if (!listEl) return;
+      const servers = getAllServers();
+      listEl.innerHTML = servers.map((srv) => {
+        const playersInRoom = countRealPlayersInRoom(srv.id);
+        const syncChip = srv.syncMode === `offline`
+          ? `<span class="chip chip-amber">Offline MicroSD</span>`
+          : `<span class="chip chip-sage">FHIR R4 Cloud</span>`;
+        return `
+          <article class="server-card">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-xs);">
+                <span class="mono" style="font-size: var(--label-size); color: var(--primary);">${srv.code}</span>
+                ${syncChip}
+              </div>
+              <h3 class="title subhead-title" style="margin-top: var(--space-xs);">${srv.name}</h3>
+              <div class="data-label" style="margin-top: 2px;">${srv.region}</div>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+              <span class="mono" style="font-size: var(--label-size); color: var(--on-surface-variant);">
+                ${playersInRoom}/${srv.maxPlayers} Real Players
+              </span>
+              <button type="button" class="btn btn-primary btn-sm" onclick="joinServer('${srv.id}')">Join PHC</button>
+            </div>
+          </article>
+        `;
+      }).join(``);
+    }
+
+    function createAndJoinServer() {
+      if (!validateEntryForm()) return;
+      const nameInput = document.getElementById(`new-room-name`);
+      const codeInput = document.getElementById(`new-room-region`);
+      const syncSelect = document.getElementById(`new-room-sync`);
+
+      const roomName = (nameInput ? nameInput.value : ``).trim() || `Community PHC Ward`;
+      const roomCode = ((codeInput ? codeInput.value : ``).trim() || `PHC-USR-01`).toUpperCase();
+      const syncMode = syncSelect ? syncSelect.value : `online`;
+
+      const newSrv = {
+        id: `phc-custom-` + Date.now().toString(36),
+        code: roomCode,
+        name: roomName,
+        region: `Player-Hosted PHC Clinic`,
+        syncMode,
+        maxPlayers: 12
+      };
+      appState.customServers.push(newSrv);
+      if (nameInput) nameInput.value = ``;
+      savePersistedState();
+      renderServerBrowser();
+      joinServer(newSrv.id);
+    }
+
+    function renderLeaderboard() {
+      const container = document.getElementById(`leaderboard-container`);
+      if (!container) return;
+      if (!appState.leaderboard.length) {
+        container.innerHTML = `
+          <div class="well" style="color: var(--on-surface-variant);">
+            No completed appointment missions yet. Enter a PHC room, finish your screening with Dr. AI Boss, and sync your ABHA record to earn your first badge.
+          </div>
+        `;
+        return;
+      }
+
+      const sorted = [...appState.leaderboard].sort((a, b) => b.totalScore - a.totalScore);
+      const rows = sorted.map((entry, i) => {
+        const riskClass = entry.riskTier === `High Risk` ? `chip-error` : entry.riskTier === `Moderate Risk` ? `chip-amber` : `chip-sage`;
+        return `
+          <tr>
+            <td class="mono">#${i + 1}</td>
+            <td>
+              <strong>${entry.patientName}</strong>
+              <div class="mono" style="font-size: var(--label-size); color: var(--on-surface-variant);">${entry.abhaId}</div>
+            </td>
+            <td>${entry.missionName}</td>
+            <td><span class="chip ${riskClass}">${entry.riskTier}</span></td>
+            <td><span class="chip">${entry.badge}</span></td>
+            <td class="num">${entry.totalScore}</td>
+          </tr>
+        `;
+      }).join(``);
+
+      container.innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Patient &amp; ABHA ID</th>
+              <th>Appointment Mission</th>
+              <th>TinyML Risk</th>
+              <th>Badge</th>
+              <th class="num">Score</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function clearLeaderboard(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Click again to clear`;
+        setTimeout(() => {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Reset History`;
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Reset History`;
+      appState.leaderboard = [];
+      savePersistedState();
+      renderLeaderboard();
+    }
+
+    /* =========================================================================
+       ENTER / EXIT PHC GAMEPLAY
+       ========================================================================= */
+    function joinServer(serverId) {
+      if (!validateEntryForm()) return;
+      const srv = getAllServers().find((s) => s.id === serverId);
+      if (!srv) return;
+
+      appState.activeServer = srv;
+      appState.inGame = true;
+      appState.networkMode = srv.syncMode === `offline` ? `offline` : `online`;
+      appState.missionStartTime = Date.now();
+      appState.missionElapsedSec = 0;
+      appState.stepAbhaCheckin = false;
+      appState.sensorReadings = {};
+      appState.doctorEvaluation = null;
+      appState.stepSyncDone = false;
+      appState.missionCompleted = false;
+
+      const lobbyEl = document.getElementById(`lobby-screen`);
+      const gameEl = document.getElementById(`game-screen`);
+      if (lobbyEl) lobbyEl.classList.add(`hidden`);
+      if (gameEl) gameEl.classList.remove(`hidden`);
+
+      initThreeSceneIfNeeded();
+      resetLocalPlayerPosition();
+      updateLocalPlayerAppearance();
+      syncNetworkToggleUI();
+      updateHudAll();
+      startEcgLoop();
+
+      addChatSystemMessage(`Joined ${srv.code} (${srv.name}) as ${appState.patientName}. Proceed to the ABHA Kiosk [1] to check in.`);
+      PhcWsClient.send(`PLAYER_JOIN`, {
+        roomId: srv.id,
+        name: appState.patientName,
+        abhaId: appState.abhaId,
+        color: appState.avatarColor
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function exitPhcToLobby() {
+      if (appState.activeServer) {
+        PhcWsClient.send(`PLAYER_LEAVE`, {
+          roomId: appState.activeServer.id,
+          name: appState.patientName
+        });
+      }
+      appState.inGame = false;
+      appState.activeServer = null;
+      closeActiveModal();
+
+      const lobbyEl = document.getElementById(`lobby-screen`);
+      const gameEl = document.getElementById(`game-screen`);
+      if (gameEl) gameEl.classList.add(`hidden`);
+      if (lobbyEl) lobbyEl.classList.remove(`hidden`);
+
+      renderServerBrowser();
+      renderLeaderboard();
+      savePersistedState();
+    }
+
+    /* =========================================================================
+       APPOINTMENT MISSIONS & LIVE TELEMETRY HUD
+       ========================================================================= */
+    function getActiveMission() {
+      return MISSIONS.find((m) => m.id === appState.selectedMissionId) || MISSIONS[0];
+    }
+
+    function areRequiredSensorsDone() {
+      const m = getActiveMission();
+      return m.sensors.every((sid) => Boolean(appState.sensorReadings[sid]));
+    }
+
+    function updateHudAll() {
+      const m = getActiveMission();
+      const srv = appState.activeServer;
+
+      const roomBadge = document.getElementById(`hud-room-badge`);
+      if (roomBadge && srv) roomBadge.textContent = srv.code;
+
+      const patientTag = document.getElementById(`hud-patient-tag`);
+      if (patientTag) patientTag.textContent = `${appState.patientName} • ${appState.abhaId}`;
+
+      const countEl = document.getElementById(`hud-player-count`);
+      if (countEl && srv) {
+        const n = countRealPlayersInRoom(srv.id);
+        countEl.textContent = `${n} Real Player${n === 1 ? '' : 's'} • Zero Bots`;
+      }
+
+      const titleEl = document.getElementById(`hud-mission-title`);
+      if (titleEl) titleEl.textContent = m.name;
+
+      // Progress calculation
+      const totalUnits = 3 + m.sensors.length; // check-in + sensors + doctor + sync
+      let doneUnits = 0;
+      if (appState.stepAbhaCheckin) doneUnits++;
+      m.sensors.forEach((sid) => { if (appState.sensorReadings[sid]) doneUnits++; });
+      if (appState.doctorEvaluation) doneUnits++;
+      if (appState.stepSyncDone) doneUnits++;
+
+      const pct = Math.round((doneUnits / totalUnits) * 100);
+      const pctEl = document.getElementById(`hud-progress-pct`);
+      const fillEl = document.getElementById(`hud-progress-fill`);
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (fillEl) fillEl.style.width = `${pct}%`;
+
+      // Live vitals strip
+      const liveVitalsEl = document.getElementById(`hud-live-vitals`);
+      if (liveVitalsEl) {
+        const hr = appState.sensorReadings.ad8232 ? `${appState.sensorReadings.ad8232.hr} BPM` : `-- BPM`;
+        const spo2 = appState.sensorReadings.max30102 ? `${appState.sensorReadings.max30102.spo2}%` : `--%`;
+        liveVitalsEl.textContent = `HR ${hr} • SpO2 ${spo2}`;
+      }
+
+      // Render 4 structured steps
+      const stepListEl = document.getElementById(`hud-step-list`);
+      if (stepListEl) {
+        const sensorsDone = areRequiredSensorsDone();
+        const stepAState = appState.stepAbhaCheckin ? `done` : `active`;
+        const stepBState = !appState.stepAbhaCheckin ? `pending` : sensorsDone ? `done` : `active`;
+        const stepCState = !sensorsDone ? `pending` : appState.doctorEvaluation ? `done` : `active`;
+        const stepDState = !appState.doctorEvaluation ? `pending` : appState.stepSyncDone ? `done` : `active`;
+
+        const sensorItemsHtml = m.sensors.map((sid) => {
+          const s = SENSORS[sid];
+          const rec = appState.sensorReadings[sid];
+          const valText = rec ? rec.summary : `Pending`;
+          const valColor = rec ? `var(--tertiary)` : `var(--on-surface-variant)`;
+          return `
+            <div class="sensor-subitem">
+              <span>${s.short}</span>
+              <span style="color: ${valColor};">${valText}</span>
+            </div>
+          `;
+        }).join(``);
+
+        stepListEl.innerHTML = `
+          <li class="step-item" data-state="${stepAState}">
+            <div class="step-head">
+              <strong>(a) ABHA Kiosk Check-In</strong>
+              <span class="chip ${appState.stepAbhaCheckin ? 'chip-sage' : 'chip-amber'}">${appState.stepAbhaCheckin ? 'Checked In' : 'Go to Kiosk'}</span>
+            </div>
+            <div class="data-label">Verify ABHA ID &amp; Solar Power</div>
+          </li>
+          <li class="step-item" data-state="${stepBState}">
+            <div class="step-head">
+              <strong>(b) Required Sensor Stations</strong>
+              <span class="chip ${sensorsDone ? 'chip-sage' : ''}">${m.sensors.filter((s) => appState.sensorReadings[s]).length}/${m.sensors.length}</span>
+            </div>
+            <div class="sensor-sublist">${sensorItemsHtml}</div>
+          </li>
+          <li class="step-item" data-state="${stepCState}">
+            <div class="step-head">
+              <strong>(c) Doctor AI Boss Evaluation</strong>
+              <span class="chip ${appState.doctorEvaluation ? 'chip-sage' : ''}">${appState.doctorEvaluation ? appState.doctorEvaluation.riskTier : 'Consultation Desk'}</span>
+            </div>
+            <div class="data-label">STM32 TinyML Risk Score &amp; Remarks</div>
+          </li>
+          <li class="step-item" data-state="${stepDState}">
+            <div class="step-head">
+              <strong>(d) ${appState.networkMode === 'online' ? 'ABHA HL7 FHIR R4 Sync' : 'Offline MicroSD Queue'}</strong>
+              <span class="chip ${appState.stepSyncDone ? 'chip-sage' : ''}">${appState.stepSyncDone ? 'Synced' : 'At Kiosk'}</span>
+            </div>
+            <div class="data-label">Cloud Bundle or Local MicroSD</div>
+          </li>
+        `;
+      }
+
+      // Update Quick Station Nav buttons & 3D beacons
+      const quickNav = document.getElementById(`station-quick-nav`);
+      if (quickNav) {
+        const items = [
+          { key: `kiosk`, label: `ABHA Kiosk`, cls: appState.stepAbhaCheckin && !appState.stepSyncDone ? `done` : `req` },
+          ...Object.values(SENSORS).map((s) => {
+            const isReq = m.sensors.includes(s.id);
+            const isDone = Boolean(appState.sensorReadings[s.id]);
+            return { key: s.id, label: s.short.split(` `)[0], cls: isDone ? `done` : isReq ? `req` : `` };
+          }),
+          { key: `doctor`, label: `Dr. AI Boss`, cls: appState.doctorEvaluation ? `done` : areRequiredSensorsDone() ? `req` : `` }
+        ];
+        quickNav.innerHTML = items.map((it) => `
+          <button type="button" class="station-nav-btn ${it.cls}" onclick="walkToTarget('${it.key}')" title="Guide/Walk to ${it.label}">${it.label}</button>
+        `).join(``);
+      }
+
+      updateThreeBeaconColors();
+    }
+
+    function toggleMissionHud() {
+      const hud = document.getElementById(`mission-hud`);
+      if (hud) hud.classList.toggle(`hidden`);
+    }
+
+    function toggleNetworkMode() {
+      appState.networkMode = appState.networkMode === `online` ? `offline` : `online`;
+      syncNetworkToggleUI();
+      updateHudAll();
+      addChatSystemMessage(appState.networkMode === `online`
+        ? `Network switched to Online HL7 FHIR R4 Cloud Sync.`
+        : `Network switched to Offline MicroSD Queueing Mode.`);
+    }
+
+    function syncNetworkToggleUI() {
+      const lbl = document.getElementById(`hud-sync-label`);
+      if (lbl) {
+        lbl.textContent = appState.networkMode === `online`
+          ? `HL7 FHIR R4 Online`
+          : `Offline MicroSD (${appState.microSdQueue.length})`;
+      }
+    }
+
+    /* =========================================================================
+       LIVE ECG CANVAS LOOP (HUD)
+       ========================================================================= */
+    let ecgAnimId = null;
+    let ecgPhase = 0;
+
+    function syntheticEcgSample(phase, abnormal) {
+      // Realistic P-QRS-T cardiac cycle over phase in [0, 1)
+      const p = phase % 1;
+      let v = 0;
+      if (p > 0.10 && p < 0.20) {
+        v += 0.16 * Math.sin(((p - 0.10) / 0.10) * Math.PI);
+      } else if (p >= 0.24 && p < 0.27) {
+        v -= 0.18 * ((p - 0.24) / 0.03);
+      } else if (p >= 0.27 && p < 0.31) {
+        v += 1.0 * Math.sin(((p - 0.27) / 0.04) * Math.PI);
+      } else if (p >= 0.31 && p < 0.35) {
+        v -= 0.32 * Math.sin(((p - 0.31) / 0.04) * Math.PI);
+      } else if (p >= 0.44 && p < 0.62) {
+        const tAmp = abnormal ? -0.22 : 0.28;
+        v += tAmp * Math.sin(((p - 0.44) / 0.18) * Math.PI);
+      }
+      if (abnormal) {
+        v += (Math.random() - 0.5) * 0.07;
+      }
+      return v;
+    }
+
+    const ecgBuffer = new Array(160).fill(0);
+
+    function startEcgLoop() {
+      cancelAnimationFrame(ecgAnimId);
+      const canvas = document.getElementById(`ecg-canvas`);
+      if (!canvas) return;
+      const ctx = canvas.getContext(`2d`);
+
+      function frame() {
+        if (!appState.inGame) return;
+        const w = canvas.clientWidth || 300;
+        const h = canvas.clientHeight || 76;
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+
+        const hr = appState.sensorReadings.ad8232 ? appState.sensorReadings.ad8232.hr : 74;
+        const abnormal = appState.sensorReadings.ad8232 ? appState.sensorReadings.ad8232.abnormal : (appState.vitalProfile === `high`);
+        ecgPhase += (hr / 60) * 0.018;
+        ecgBuffer.push(syntheticEcgSample(ecgPhase, abnormal));
+        if (ecgBuffer.length > 160) ecgBuffer.shift();
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Subtle oscilloscope grid
+        ctx.strokeStyle = `rgba(56, 81, 92, 0.28)`;
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < w; gx += 24) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(0, h * 0.58); ctx.lineTo(w, h * 0.58); ctx.stroke();
+
+        // Waveform
+        ctx.strokeStyle = abnormal ? `#f27474` : `#87d69b`;
+        ctx.lineWidth = 2;
+        ctx.lineJoin = `round`;
+        ctx.beginPath();
+        for (let i = 0; i < ecgBuffer.length; i++) {
+          const x = (i / (ecgBuffer.length - 1)) * w;
+          const y = h * 0.58 - ecgBuffer[i] * (h * 0.44);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        ecgAnimId = requestAnimationFrame(frame);
+      }
+      ecgAnimId = requestAnimationFrame(frame);
+    }
+
+    /* =========================================================================
+       SENSOR SIMULATION, AUDIOMETRY AUDIO & STM32 TINYML ENGINE
+       ========================================================================= */
+    function getProfileModifiers(forceAbnormal) {
+      let mode = appState.vitalProfile;
+      if (forceAbnormal) mode = `high`;
+      if (mode === `random`) {
+        const r = Math.random();
+        mode = r < 0.5 ? `healthy` : r < 0.82 ? `moderate` : `high`;
+      }
+      return mode;
+    }
+
+    function generateSensorReading(sensorId, forceAbnormal) {
+      const mode = getProfileModifiers(forceAbnormal);
+      const jitter = (base, spread) => +(base + (Math.random() - 0.5) * spread).toFixed(1);
+
+      if (sensorId === `ad8232`) {
+        const hr = mode === `high` ? Math.round(jitter(118, 12)) : mode === `moderate` ? Math.round(jitter(94, 8)) : Math.round(jitter(73, 8));
+        const hrv = mode === `high` ? Math.round(jitter(19, 6)) : mode === `moderate` ? Math.round(jitter(34, 6)) : Math.round(jitter(54, 10));
+        const rhythm = mode === `high` ? `Sinus Tachycardia / ST-Deviation` : mode === `moderate` ? `Mild Sinus Variability` : `Normal Sinus Rhythm`;
+        return {
+          sensorId,
+          hr,
+          hrv,
+          rhythm,
+          abnormal: mode === `high`,
+          accuracy: 98,
+          summary: `${hr} BPM`
+        };
+      }
+      if (sensorId === `max30102`) {
+        const spo2 = mode === `high` ? Math.round(jitter(90, 2)) : mode === `moderate` ? Math.round(jitter(95, 2)) : Math.round(jitter(98, 1.5));
+        const pi = mode === `high` ? jitter(1.4, 0.4) : jitter(3.8, 0.8);
+        return {
+          sensorId,
+          spo2: Math.min(100, spo2),
+          perfusionIndex: pi,
+          accuracy: 99,
+          summary: `${Math.min(100, spo2)}% SpO2`
+        };
+      }
+      if (sensorId === `mlx90614`) {
+        const tempC = mode === `high` ? jitter(38.6, 0.6) : mode === `moderate` ? jitter(37.5, 0.3) : jitter(36.7, 0.4);
+        return {
+          sensorId,
+          tempC,
+          tempF: +(tempC * 9 / 5 + 32).toFixed(1),
+          accuracy: 99,
+          summary: `${tempC}°C`
+        };
+      }
+      if (sensorId === `hx711`) {
+        const heightCm = Math.round(jitter(168, 12));
+        const weightKg = mode === `high` ? jitter(94, 8) : mode === `moderate` ? jitter(81, 6) : jitter(66, 8);
+        const bmi = +(weightKg / Math.pow(heightCm / 100, 2)).toFixed(1);
+        return {
+          sensorId,
+          weightKg,
+          heightCm,
+          bmi,
+          accuracy: 99,
+          summary: `${weightKg}kg (BMI ${bmi})`
+        };
+      }
+      if (sensorId === `uart_bp`) {
+        const sys = mode === `high` ? Math.round(jitter(164, 12)) : mode === `moderate` ? Math.round(jitter(138, 8)) : Math.round(jitter(118, 8));
+        const dia = mode === `high` ? Math.round(jitter(102, 8)) : mode === `moderate` ? Math.round(jitter(88, 6)) : Math.round(jitter(76, 6));
+        const map = Math.round((sys + 2 * dia) / 3);
+        return {
+          sensorId,
+          sys,
+          dia,
+          map,
+          accuracy: 97,
+          summary: `${sys}/${dia} mmHg`
+        };
+      }
+      if (sensorId === `gt101`) {
+        const glucose = mode === `high` ? Math.round(jitter(238, 24)) : mode === `moderate` ? Math.round(jitter(148, 16)) : Math.round(jitter(96, 10));
+        return {
+          sensorId,
+          glucose,
+          context: `Random Capillary`,
+          accuracy: 98,
+          summary: `${glucose} mg/dL`
+        };
+      }
+      if (sensorId === `pcm5102`) {
+        const dbHl = mode === `high` ? Math.round(jitter(48, 8)) : mode === `moderate` ? Math.round(jitter(30, 6)) : Math.round(jitter(16, 4));
+        const grade = dbHl <= 25 ? `Normal Hearing` : dbHl <= 40 ? `Mild Threshold Shift` : `Moderate Hearing Loss`;
+        return {
+          sensorId,
+          dbHl,
+          grade,
+          accuracy: 97,
+          summary: `${dbHl} dB HL`
+        };
+      }
+      return null;
+    }
+
+    function playAudiometryTone(freqHz) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = `sine`;
+        osc.frequency.value = freqHz;
+        gain.gain.setValueAtTime(0.001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.6);
+      } catch (e) {}
+    }
+
+    function runTinyMlRiskInference() {
+      const r = appState.sensorReadings;
+      let score = 8; // baseline risk index 0-100
+      const flags = [];
+
+      if (r.ad8232) {
+        if (r.ad8232.hr > 105 || r.ad8232.hr < 52) {
+          score += 28;
+          flags.push(`Tachycardia/Arrhythmic burden on AD8232 ECG (${r.ad8232.hr} BPM, ${r.ad8232.rhythm})`);
+        } else if (r.ad8232.hr > 90) {
+          score += 12;
+          flags.push(`Mildly elevated resting heart rate (${r.ad8232.hr} BPM)`);
+        }
+      }
+      if (r.max30102) {
+        if (r.max30102.spo2 < 93) {
+          score += 32;
+          flags.push(`Hypoxemic SpO2 desaturation (${r.max30102.spo2}%) requiring immediate supplemental O2 assessment`);
+        } else if (r.max30102.spo2 < 96) {
+          score += 14;
+          flags.push(`Borderline oxygen saturation (${r.max30102.spo2}%)`);
+        }
+      }
+      if (r.mlx90614) {
+        if (r.mlx90614.tempC >= 38.0) {
+          score += 22;
+          flags.push(`Febrile core temperature (${r.mlx90614.tempC}°C)`);
+        } else if (r.mlx90614.tempC >= 37.3) {
+          score += 10;
+          flags.push(`Low-grade elevation (${r.mlx90614.tempC}°C)`);
+        }
+      }
+      if (r.uart_bp) {
+        if (r.uart_bp.sys >= 150 || r.uart_bp.dia >= 95) {
+          score += 28;
+          flags.push(`Stage-2 Hypertension on UART BP (${r.uart_bp.sys}/${r.uart_bp.dia} mmHg)`);
+        } else if (r.uart_bp.sys >= 130 || r.uart_bp.dia >= 85) {
+          score += 15;
+          flags.push(`Elevated Blood Pressure (${r.uart_bp.sys}/${r.uart_bp.dia} mmHg)`);
+        }
+      }
+      if (r.gt101) {
+        if (r.gt101.glucose >= 200) {
+          score += 26;
+          flags.push(`Elevated hyperglycemia: ${r.gt101.glucose} mg/dL`);
+        } else if (r.gt101.glucose >= 140) {
+          score += 14;
+          flags.push(`Impaired glucose tolerance range (${r.gt101.glucose} mg/dL)`);
+        }
+      }
+      if (r.hx711 && r.hx711.bmi >= 30) {
+        score += 10;
+        flags.push(`Elevated BMI (${r.hx711.bmi} kg/m²)`);
+      }
+      if (r.pcm5102 && r.pcm5102.dbHl > 35) {
+        score += 8;
+        flags.push(`Audiometry pure-tone shift (${r.pcm5102.dbHl} dB HL — ENT follow-up suggested)`);
+      }
+
+      score = Math.min(99, Math.max(4, score));
+      let riskTier = `Low Risk`;
+      let recommendation = `Vitals sit within healthy PHC reference ranges. Continue routine wellness follow-up and sync your ABHA record.`;
+      if (score >= 60) {
+        riskTier = `High Risk`;
+        recommendation = `Immediate PHC Medical Officer intervention & eSanjeevani tele-cardiology escalation advised. Sync urgent HL7 FHIR R4 alert now.`;
+      } else if (score >= 30) {
+        riskTier = `Moderate Risk`;
+        recommendation = `Schedule 14-day PHC follow-up, lifestyle/diet counseling, and repeat BP/glucose screening. Sync ABHA diagnostic bundle.`;
+      }
+
+      return {
+        riskScore: score,
+        riskTier,
+        inferenceMs: +(11.4 + Math.random() * 4.5).toFixed(1),
+        modelTag: `STM32F4/M7 Quantized int8 TinyML v2.4`,
+        flags: flags.length ? flags : [`All recorded screening parameters are within normal physiological reference bands.`],
+        recommendation
+      };
+    }
+
+    function buildFhirR4Bundle() {
+      const m = getActiveMission();
+      const entries = Object.values(appState.sensorReadings).map((r) => ({
+        resource: {
+          resourceType: `Observation`,
+          status: `final`,
+          code: { text: SENSORS[r.sensorId].title },
+          subject: { display: appState.patientName, identifier: { value: appState.abhaId } },
+          valueString: r.summary,
+          effectiveDateTime: new Date().toISOString()
+        }
+      }));
+      if (appState.doctorEvaluation) {
+        entries.push({
+          resource: {
+            resourceType: `DiagnosticReport`,
+            status: `final`,
+            code: { text: `STM32 TinyML Risk Triage — ${m.name}` },
+            conclusion: `${appState.doctorEvaluation.riskTier} (${appState.doctorEvaluation.riskScore}/100): ${appState.doctorEvaluation.recommendation}`
+          }
+        });
+      }
+      return {
+        resourceType: `Bundle`,
+        type: `collection`,
+        id: `abha-phc-${Date.now()}`,
+        meta: {
+          profile: [`urn:abha:hl7:fhir:r4:phc-kiosk`],
+          facility: appState.activeServer ? appState.activeServer.code : `PHC-LOCAL`,
+          transport: appState.networkMode === `online` ? `ABHA_CLOUD_R4` : `OFFLINE_MICROSD_QUEUE`
+        },
+        entry: entries
+      };
+    }
+
+    /* =========================================================================
+       INTERACTIVE MODALS (KIOSK, 7 SENSORS, DOCTOR AI BOSS, MISSION COMPLETE)
+       ========================================================================= */
+    let activeStationWaveId = null;
+
+    function openInteractionModal(targetKey) {
+      const overlay = document.getElementById(`modal-overlay`);
+      const kicker = document.getElementById(`modal-kicker`);
+      const title = document.getElementById(`modal-title`);
+      const body = document.getElementById(`modal-body`);
+      if (!overlay || !kicker || !title || !body) return;
+
+      cancelAnimationFrame(activeStationWaveId);
+
+      if (targetKey === `kiosk`) {
+        renderKioskModal(kicker, title, body);
+      } else if (targetKey === `doctor`) {
+        renderDoctorModal(kicker, title, body);
+      } else if (SENSORS[targetKey]) {
+        renderSensorModal(SENSORS[targetKey], kicker, title, body);
+      }
+
+      overlay.classList.remove(`hidden`);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeActiveModal() {
+      cancelAnimationFrame(activeStationWaveId);
+      const overlay = document.getElementById(`modal-overlay`);
+      if (overlay) overlay.classList.add(`hidden`);
+    }
+
+    function renderKioskModal(kicker, title, body) {
+      const m = getActiveMission();
+      const canSync = Boolean(appState.doctorEvaluation);
+      kicker.textContent = `ABHA Screening Kiosk • Solar/LiFePO4 Powered`;
+      title.textContent = `ABHA Kiosk Terminal & HL7 FHIR R4 Sync`;
+
+      const bundlePreview = JSON.stringify(buildFhirR4Bundle(), null, 2);
+
+      body.innerHTML = `
+        <div class="metrics-row">
+          <div class="metric-tile">
+            <span class="data-label">Patient ABHA ID</span>
+            <span class="mono" style="font-size: 1.05rem; color: var(--primary);">${appState.abhaId}</span>
+            <span class="data-label">${appState.patientName}</span>
+          </div>
+          <div class="metric-tile">
+            <span class="data-label">Solar / Battery Backup</span>
+            <span class="metric-value">${appState.solarBatteryPct}%</span>
+            <span class="data-label" style="color: var(--tertiary);">48.2V LiFePO4 • 62W PV</span>
+          </div>
+          <div class="metric-tile">
+            <span class="data-label">Offline MicroSD Queue</span>
+            <span class="metric-value">${appState.microSdQueue.length}</span>
+            <span class="data-label">Encrypted .fhir Packets</span>
+          </div>
+        </div>
+
+        <div class="well" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-sm);">
+          <div>
+            <strong>Step (a): ABHA Patient Check-In</strong>
+            <div class="data-label">Authenticate identity &amp; initialize ${m.name}</div>
+          </div>
+          <button type="button" class="btn ${appState.stepAbhaCheckin ? 'btn-sage' : 'btn-primary'}" onclick="performAbhaCheckIn()">
+            ${appState.stepAbhaCheckin ? 'ABHA Verified' : 'Complete ABHA Check-In'}
+          </button>
+        </div>
+
+        <div class="well" style="display: flex; flex-direction: column; gap: var(--space-sm);">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-sm);">
+            <div>
+              <strong>Step (d): ABHA HL7 FHIR R4 Cloud Sync / Offline MicroSD</strong>
+              <div class="data-label">${canSync ? 'Dr. AI Boss sign-off received — ready to finalize mission' : 'Requires Step (c) Doctor AI Boss Evaluation first'}</div>
+            </div>
+            <div class="field-row">
+              <button type="button" class="btn btn-sm" onclick="toggleNetworkMode(); openInteractionModal('kiosk');">
+                Mode: ${appState.networkMode === 'online' ? 'Online Cloud' : 'Offline MicroSD'}
+              </button>
+              <button type="button" class="btn btn-primary" ${canSync ? '' : 'disabled'} onclick="executeFhirSync()">
+                ${appState.networkMode === 'online' ? 'Sync HL7 FHIR R4' : 'Queue to MicroSD'}
+              </button>
+            </div>
+          </div>
+          <pre class="code-pre">${bundlePreview}</pre>
+        </div>
+      `;
+    }
+
+    function performAbhaCheckIn() {
+      appState.stepAbhaCheckin = true;
+      appState.solarBatteryPct = Math.max(88, Math.min(99, appState.solarBatteryPct));
+      addChatSystemMessage(`${appState.patientName} completed ABHA Kiosk check-in (${appState.abhaId}).`);
+      PhcWsClient.send(`ABHA_CHECKIN`, { name: appState.patientName, abhaId: appState.abhaId });
+      updateHudAll();
+      openInteractionModal(`kiosk`);
+    }
+
+    function executeFhirSync() {
+      if (!appState.doctorEvaluation) return;
+      const bundle = buildFhirR4Bundle();
+      if (appState.networkMode === `offline`) {
+        appState.microSdQueue.push({ id: bundle.id, abhaId: appState.abhaId, ts: Date.now() });
+        addChatSystemMessage(`Queued encrypted FHIR R4 bundle ${bundle.id} onto Kiosk MicroSD.`);
+      } else {
+        addChatSystemMessage(`Synced HL7 FHIR R4 bundle ${bundle.id} to ABHA Cloud.`);
+      }
+      appState.stepSyncDone = true;
+      appState.missionCompleted = true;
+
+      // Score & Leaderboard entry
+      const m = getActiveMission();
+      const readings = Object.values(appState.sensorReadings);
+      const avgAcc = readings.length
+        ? Math.round(readings.reduce((acc, r) => acc + (r.accuracy || 97), 0) / readings.length)
+        : 97;
+      const accuracyBonus = Math.round((avgAcc - 90) * 18);
+      const elapsed = Math.max(10, Math.round((Date.now() - appState.missionStartTime) / 1000));
+      const speedBonus = Math.max(50, Math.round(300 - elapsed * 1.2));
+      const totalScore = m.baseScore + accuracyBonus + speedBonus;
+
+      appState.leaderboard.unshift({
+        patientName: appState.patientName,
+        abhaId: appState.abhaId,
+        missionId: m.id,
+        missionName: m.name,
+        riskTier: appState.doctorEvaluation.riskTier,
+        badge: m.badge,
+        totalScore,
+        ts: Date.now()
+      });
+
+      savePersistedState();
+      syncNetworkToggleUI();
+      updateHudAll();
+
+      PhcWsClient.send(`MISSION_COMPLETE`, {
+        name: appState.patientName,
+        mission: m.name,
+        score: totalScore,
+        riskTier: appState.doctorEvaluation.riskTier
+      });
+
+      renderMissionCompleteModal(totalScore, m.baseScore, accuracyBonus, speedBonus, m.badge, bundle);
+    }
+
+    function renderMissionCompleteModal(total, base, accBonus, spdBonus, badge, bundle) {
+      const kicker = document.getElementById(`modal-kicker`);
+      const title = document.getElementById(`modal-title`);
+      const body = document.getElementById(`modal-body`);
+      if (!kicker || !title || !body) return;
+
+      kicker.textContent = `Appointment Mission Cleared • Badge Awarded`;
+      title.textContent = `${badge} — Mission Complete`;
+
+      body.innerHTML = `
+        <div class="metrics-row">
+          <div class="metric-tile">
+            <span class="data-label">Total Mission Score</span>
+            <span class="metric-value" style="color: var(--primary);">${total}</span>
+            <span class="data-label">Added to Leaderboard</span>
+          </div>
+          <div class="metric-tile">
+            <span class="data-label">Base + Accuracy</span>
+            <span class="metric-value">${base} + ${accBonus}</span>
+            <span class="data-label">Sensor Calibration</span>
+          </div>
+          <div class="metric-tile">
+            <span class="data-label">Speed Bonus</span>
+            <span class="metric-value" style="color: var(--tertiary);">+${spdBonus}</span>
+            <span class="data-label">Completed in ${appState.missionElapsedSec}s</span>
+          </div>
+        </div>
+
+        <div class="well">
+          <div class="data-label">TinyML Clinical Outcome</div>
+          <p style="margin: var(--space-xs) 0 0 0;">
+            <strong>${appState.doctorEvaluation.riskTier}</strong> (${appState.doctorEvaluation.riskScore}/100) — ${appState.doctorEvaluation.recommendation}
+          </p>
+        </div>
+
+        <div class="field-group">
+          <label for="next-mission-select" class="field-label">Select Next Appointment Mission</label>
+          <div class="field-row">
+            <select id="next-mission-select" class="field-select" style="flex: 1;">
+              ${MISSIONS.map((m) => `<option value="${m.id}" ${m.id !== appState.selectedMissionId ? 'selected' : ''}>${m.name} (${m.baseScore} pts)</option>`).join(``)}
+            </select>
+            <button type="button" class="btn btn-primary" onclick="startNextMission()">Start Next Appointment</button>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-sm);">
+          <button type="button" class="btn" onclick="downloadFhirJson()">Export FHIR R4 Bundle (.json)</button>
+          <button type="button" class="btn btn-danger" onclick="exitPhcToLobby()">Exit / Leave PHC</button>
+        </div>
+      `;
+      window._lastFhirBundle = bundle;
+    }
+
+    function startNextMission() {
+      const sel = document.getElementById(`next-mission-select`);
+      if (sel) appState.selectedMissionId = sel.value;
+      appState.missionStartTime = Date.now();
+      appState.missionElapsedSec = 0;
+      appState.stepAbhaCheckin = false;
+      appState.sensorReadings = {};
+      appState.doctorEvaluation = null;
+      appState.stepSyncDone = false;
+      appState.missionCompleted = false;
+      closeActiveModal();
+      updateHudAll();
+      addChatSystemMessage(`Started next Appointment Mission: ${getActiveMission().name}.`);
+    }
+
+    function downloadFhirJson() {
+      const data = window._lastFhirBundle || buildFhirR4Bundle();
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: JSON.stringify(data, null, 2),
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: `abha-fhir-${appState.abhaId}.json`
+        });
+      }
+    }
+
+    function renderSensorModal(sensor, kicker, title, body) {
+      const m = getActiveMission();
+      const isReq = m.sensors.includes(sensor.id);
+      const existing = appState.sensorReadings[sensor.id];
+
+      kicker.textContent = `${sensor.interface} • ${isReq ? 'Required for Mission' : 'Optional Sensor'}`;
+      title.textContent = sensor.title;
+
+      const audioControls = sensor.id === `pcm5102`
+        ? `
+          <div class="well" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm);">
+            <div>
+              <strong>I2S Pure-Tone Stimulus Test</strong>
+              <div class="data-label">Click to audition clinical frequencies via Web Audio API</div>
+            </div>
+            <div class="field-row">
+              <button type="button" class="btn btn-sm" onclick="playAudiometryTone(1000)">1000 Hz</button>
+              <button type="button" class="btn btn-sm" onclick="playAudiometryTone(2000)">2000 Hz</button>
+              <button type="button" class="btn btn-sm" onclick="playAudiometryTone(4000)">4000 Hz</button>
+            </div>
+          </div>
+        ` : ``;
+
+      body.innerHTML = `
+        <p style="margin: 0; color: var(--on-surface-variant);">${sensor.desc}</p>
+        ${!appState.stepAbhaCheckin ? `<div class="inline-notice" style="border-color: var(--warning); color: var(--warning);">Tip: Complete Step (a) at the ABHA Kiosk first, or preview/record this sensor now and check in right after.</div>` : ``}
+
+        <canvas id="station-wave-canvas"></canvas>
+
+        ${audioControls}
+
+        <div class="metrics-row">
+          <div class="metric-tile">
+            <span class="data-label">Recorded Value</span>
+            <span id="sensor-modal-val" class="metric-value" style="color: ${existing ? 'var(--tertiary)' : 'var(--on-surface-variant)'};">
+              ${existing ? existing.summary : 'Awaiting Scan'}
+            </span>
+            <span id="sensor-modal-detail" class="data-label">${existing ? formatSensorDetail(existing) : 'Press Acquire Reading below'}</span>
+          </div>
+          <div class="metric-tile">
+            <span class="data-label">Signal Calibration</span>
+            <span class="metric-value">${existing ? existing.accuracy + '%' : 'Ready'}</span>
+            <span class="data-label">${sensor.chip}</span>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+          <label style="display: inline-flex; align-items: center; gap: var(--space-xs); cursor: pointer;">
+            <input id="chk-force-abnormal" type="checkbox">
+            <span class="data-label">Simulate Clinical Anomaly</span>
+          </label>
+          <div class="field-row">
+            <button type="button" id="btn-acquire-sensor" class="btn btn-primary" onclick="acquireSensor('${sensor.id}')">
+              ${existing ? 'Re-Scan Sensor' : 'Acquire Live Reading'}
+            </button>
+          </div>
+        </div>
+      `;
+
+      startSensorModalWave(sensor.id);
+    }
+
+    function formatSensorDetail(r) {
+      if (r.sensorId === `ad8232`) return `${r.rhythm} • HRV ${r.hrv} ms`;
+      if (r.sensorId === `max30102`) return `Perfusion Index ${r.perfusionIndex}%`;
+      if (r.sensorId === `mlx90614`) return `${r.tempF}°F Infrared Forehead`;
+      if (r.sensorId === `hx711`) return `Height ${r.heightCm} cm • Weight ${r.weightKg} kg`;
+      if (r.sensorId === `uart_bp`) return `Mean Arterial Pressure ${r.map} mmHg`;
+      if (r.sensorId === `gt101`) return `${r.context} Enzymatic Strip`;
+      if (r.sensorId === `pcm5102`) return `${r.grade}`;
+      return ``;
+    }
+
+    function startSensorModalWave(sensorId) {
+      cancelAnimationFrame(activeStationWaveId);
+      const canvas = document.getElementById(`station-wave-canvas`);
+      if (!canvas) return;
+      const ctx = canvas.getContext(`2d`);
+      let t = 0;
+
+      function draw() {
+        const w = canvas.clientWidth || 640;
+        const h = canvas.clientHeight || 130;
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = `rgba(56, 81, 92, 0.25)`;
+        ctx.lineWidth = 1;
+        for (let y = 26; y < h; y += 26) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        ctx.strokeStyle = `#63c7d6`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        t += 0.035;
+        for (let x = 0; x < w; x += 2) {
+          const p = (x / w) * 3.0 + t;
+          let yNorm = 0;
+          if (sensorId === `ad8232`) {
+            yNorm = syntheticEcgSample(p, false) * 0.75;
+          } else if (sensorId === `max30102`) {
+            yNorm = 0.55 * Math.sin(p * 6.28) + 0.22 * Math.sin(p * 12.56 + 0.9);
+          } else if (sensorId === `pcm5102`) {
+            yNorm = 0.65 * Math.sin(p * 24) * Math.sin(p * 2);
+          } else {
+            yNorm = 0.35 * Math.sin(p * 5) + 0.1 * Math.cos(p * 11);
+          }
+          const y = h * 0.55 - yNorm * (h * 0.36);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        activeStationWaveId = requestAnimationFrame(draw);
+      }
+      activeStationWaveId = requestAnimationFrame(draw);
+    }
+
+    function acquireSensor(sensorId) {
+      const btn = document.getElementById(`btn-acquire-sensor`);
+      const chk = document.getElementById(`chk-force-abnormal`);
+      const forceAbnormal = chk ? chk.checked : false;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = `Sampling STM32 ADC...`;
+      }
+      if (sensorId === `pcm5102`) playAudiometryTone(1000);
+
+      setTimeout(() => {
+        const reading = generateSensorReading(sensorId, forceAbnormal);
+        appState.sensorReadings[sensorId] = reading;
+        updateHudAll();
+        PhcWsClient.send(`SENSOR_READING`, {
+          name: appState.patientName,
+          sensorId,
+          summary: reading.summary
+        });
+        addChatSystemMessage(`Recorded ${SENSORS[sensorId].short}: ${reading.summary}.`);
+        openInteractionModal(sensorId);
+      }, 650);
+    }
+
+    function renderDoctorModal(kicker, title, body) {
+      const m = getActiveMission();
+      const sensorsReady = areRequiredSensorsDone();
+      const ev = appState.doctorEvaluation;
+
+      kicker.textContent = `Sole Clinic NPC • Consultation Desk • STM32 TinyML Engine`;
+      title.textContent = `Dr. AI Boss — Clinical Risk Evaluation`;
+
+      const vitalsRows = m.sensors.map((sid) => {
+        const s = SENSORS[sid];
+        const r = appState.sensorReadings[sid];
+        return `
+          <tr>
+            <td>${s.title}</td>
+            <td class="mono">${r ? r.summary : 'Missing'}</td>
+            <td>${r ? formatSensorDetail(r) : 'Visit station first'}</td>
+          </tr>
+        `;
+      }).join(``);
+
+      let evalBlock = ``;
+      if (ev) {
+        const riskCls = ev.riskTier === `High Risk` ? `chip-error` : ev.riskTier === `Moderate Risk` ? `chip-amber` : `chip-sage`;
+        evalBlock = `
+          <div class="well" style="border-color: var(--primary); display: flex; flex-direction: column; gap: var(--space-sm);">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-sm);">
+              <div>
+                <div class="data-label">${ev.modelTag} • Latency ${ev.inferenceMs} ms</div>
+                <div class="metric-value" style="margin-top: 2px;">Risk Index: ${ev.riskScore}/100</div>
+              </div>
+              <span class="chip ${riskCls}" style="font-size: 0.95rem; padding: 6px 14px;">${ev.riskTier}</span>
+            </div>
+            <div>
+              <div class="data-label">Clinical Findings</div>
+              <ul style="margin: var(--space-xs) 0; padding-left: var(--space-lg);">
+                ${ev.flags.map((f) => `<li>${f}</li>`).join(``)}
+              </ul>
+            </div>
+            <div>
+              <div class="data-label">Doctor AI Boss Remarks</div>
+              <p style="margin: 4px 0 0 0; color: var(--on-primary-container);">${ev.recommendation}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      body.innerHTML = `
+        <div class="well">
+          <div class="data-label">Patient Entry Summary</div>
+          <p style="margin: 4px 0 0 0;">
+            <strong>${appState.patientName}</strong> • ABHA <span class="mono">${appState.abhaId}</span> • Mission: <strong>${m.name}</strong>
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Required Sensor</th><th>Recorded Reading</th><th>Clinical Context</th></tr>
+            </thead>
+            <tbody>${vitalsRows}</tbody>
+          </table>
+        </div>
+
+        ${evalBlock}
+
+        <div style="display: flex; justify-content: flex-end; gap: var(--space-sm); flex-wrap: wrap;">
+          ${!sensorsReady ? `<span class="chip chip-amber">Complete all ${m.sensors.length} required sensor stations first</span>` : ``}
+          <button type="button" class="btn btn-primary" ${sensorsReady ? '' : 'disabled'} onclick="performDoctorEvaluation()">
+            ${ev ? 'Re-Run STM32 TinyML Evaluation' : 'Run STM32 TinyML Risk Evaluation'}
+          </button>
+        </div>
+      `;
+    }
+
+    function performDoctorEvaluation() {
+      if (!areRequiredSensorsDone()) return;
+      appState.doctorEvaluation = runTinyMlRiskInference();
+      updateHudAll();
+      addChatSystemMessage(`Dr. AI Boss assigned ${appState.doctorEvaluation.riskTier} (${appState.doctorEvaluation.riskScore}/100). Return to ABHA Kiosk for Step (d) Sync.`);
+      PhcWsClient.send(`TINYML_EVAL`, {
+        name: appState.patientName,
+        riskTier: appState.doctorEvaluation.riskTier,
+        score: appState.doctorEvaluation.riskScore
+      });
+      openInteractionModal(`doctor`);
+    }
+
+    /* =========================================================================
+       CHAT & WS INSPECTOR
+       ========================================================================= */
+    function addChatMessage(author, text) {
+      const log = document.getElementById(`chat-log`);
+      if (!log) return;
+      const div = document.createElement(`div`);
+      div.className = `chat-msg`;
+      const span = document.createElement(`span`);
+      span.className = `chat-author`;
+      span.textContent = `${author}: `;
+      div.appendChild(span);
+      div.appendChild(document.createTextNode(text));
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function addChatSystemMessage(text) {
+      const log = document.getElementById(`chat-log`);
+      if (!log) return;
+      const div = document.createElement(`div`);
+      div.className = `chat-msg chat-system`;
+      div.textContent = `• ${text}`;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function handleChatSubmit(ev) {
+      ev.preventDefault();
+      const input = document.getElementById(`chat-input`);
+      if (!input) return;
+      const msg = input.value.trim();
+      if (!msg) return;
+      input.value = ``;
+      addChatMessage(appState.patientName, msg);
+      PhcWsClient.send(`CHAT_MSG`, { name: appState.patientName, text: msg });
+    }
+
+    function openWsInspector() {
+      const el = document.getElementById(`ws-modal-overlay`);
+      if (el) el.classList.remove(`hidden`);
+    }
+    function closeWsInspector() {
+      const el = document.getElementById(`ws-modal-overlay`);
+      if (el) el.classList.add(`hidden`);
+    }
+    function connectCustomWebSocket() {
+      const input = document.getElementById(`ws-endpoint-input`);
+      const status = document.getElementById(`ws-hook-status`);
+      const res = PhcWsClient.attachWebSocket(input ? input.value : ``);
+      if (status) status.textContent = res.msg;
+    }
+
+    /* =========================================================================
+       THREE.JS 3D PHC CLINIC SCENE, GTA CAMERA, WASD & MULTIPLAYER AVATARS
+       ========================================================================= */
+    let threeInited = false;
+    let scene, camera, renderer;
+    let localPlayerMesh = null;
+    let doctorBossMesh = null;
+    const beaconMeshes = {};
+    const remotePlayerMeshes = {};
+
+    const playerPhys = {
+      x: 0,
+      z: 2.2,
+      rotY: Math.PI,
+      vy: 0,
+      y: 0,
+      walking: false
+    };
+
+    const camOrbit = {
+      yaw: 0,
+      pitch: 0.42,
+      dist: 8.2,
+      dragging: false,
+      lastX: 0,
+      lastY: 0
+    };
+
+    const keysDown = {};
+    const touchMove = { up: false, down: false, left: false, right: false };
+    let walkGuideTarget = null;
+    let currentNearestTarget = null;
+    let lastPosBroadcast = 0;
+
+    function makeTextSprite(text, bgColor, textColor) {
+      const c = document.createElement(`canvas`);
+      c.width = 512;
+      c.height = 128;
+      const ctx = c.getContext(`2d`);
+      ctx.fillStyle = bgColor || `rgba(12, 18, 20, 0.86)`;
+      ctx.strokeStyle = `rgba(99, 199, 214, 0.65)`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === `function`) {
+        ctx.roundRect(12, 18, 488, 92, 18);
+      } else {
+        ctx.rect(12, 18, 488, 92);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = textColor || `#edf3f5`;
+      ctx.font = `600 32px Instrument Sans, sans-serif`;
+      ctx.textAlign = `center`;
+      ctx.textBaseline = `middle`;
+      ctx.fillText(text, 256, 64);
+
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(2.9, 0.72, 1);
+      return sp;
+    }
+
+    function buildHumanAvatar(shirtHex, isDoctor) {
+      const grp = new THREE.Group();
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xd9a78b, roughness: 0.7 });
+      const torsoMat = new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.55 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: isDoctor ? 0x24343b : 0x1c2a30, roughness: 0.75 });
+
+      // Legs
+      const legGeo = new THREE.BoxGeometry(0.22, 0.72, 0.24);
+      const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+      leftLeg.position.set(-0.15, 0.36, 0);
+      leftLeg.castShadow = true;
+      const rightLeg = new THREE.Mesh(legGeo, pantsMat);
+      rightLeg.position.set(0.15, 0.36, 0);
+      rightLeg.castShadow = true;
+      grp.add(leftLeg, rightLeg);
+
+      // Torso
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.72, 0.32), torsoMat);
+      torso.position.y = 1.08;
+      torso.castShadow = true;
+      grp.add(torso);
+
+      // Arms
+      const armGeo = new THREE.BoxGeometry(0.18, 0.64, 0.2);
+      const leftArm = new THREE.Mesh(armGeo, torsoMat);
+      leftArm.position.set(-0.4, 1.08, 0);
+      leftArm.castShadow = true;
+      const rightArm = new THREE.Mesh(armGeo, torsoMat);
+      rightArm.position.set(0.4, 1.08, 0);
+      rightArm.castShadow = true;
+      grp.add(leftArm, rightArm);
+
+      // Head
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 16), skinMat);
+      head.position.y = 1.68;
+      head.castShadow = true;
+      grp.add(head);
+
+      if (isDoctor) {
+        // Stethoscope collar ring
+        const steth = new THREE.Mesh(
+          new THREE.TorusGeometry(0.22, 0.03, 10, 24),
+          new THREE.MeshStandardMaterial({ color: 0x63c7d6, metalness: 0.5, roughness: 0.3 })
+        );
+        steth.rotation.x = Math.PI / 2;
+        steth.position.y = 1.44;
+        grp.add(steth);
+      }
+
+      grp.userData = { leftLeg, rightLeg, leftArm, rightArm, torso };
+      return grp;
+    }
+
+    function initThreeSceneIfNeeded() {
+      if (threeInited) return;
+      threeInited = true;
+
+      const canvas = document.getElementById(`phc-canvas`);
+      if (!canvas || typeof THREE === `undefined`) return;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0c1214);
+      scene.fog = new THREE.Fog(0x0c1214, 18, 42);
+
+      camera = new THREE.PerspectiveCamera(58, canvas.clientWidth / Math.max(1, canvas.clientHeight), 0.1, 80);
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      // Lighting
+      const hemi = new THREE.HemisphereLight(0xdff4f8, 0x1b2b33, 0.95);
+      scene.add(hemi);
+
+      const dir = new THREE.DirectionalLight(0xffffff, 1.05);
+      dir.position.set(8, 16, 10);
+      dir.castShadow = true;
+      dir.shadow.mapSize.set(1024, 1024);
+      dir.shadow.camera.left = -14;
+      dir.shadow.camera.right = 14;
+      dir.shadow.camera.top = 12;
+      dir.shadow.camera.bottom = -12;
+      scene.add(dir);
+
+      const kioskLight = new THREE.PointLight(0x63c7d6, 1.1, 10);
+      kioskLight.position.set(KIOSK_POS.x, 3.2, KIOSK_POS.z);
+      scene.add(kioskLight);
+
+      // Clinic Floor (24m x 18m)
+      const floorTexCanvas = document.createElement(`canvas`);
+      floorTexCanvas.width = 256; floorTexCanvas.height = 256;
+      const fctx = floorTexCanvas.getContext(`2d`);
+      fctx.fillStyle = `#152024`;
+      fctx.fillRect(0, 0, 256, 256);
+      fctx.strokeStyle = `#213138`;
+      fctx.lineWidth = 4;
+      fctx.strokeRect(0, 0, 256, 256);
+      const floorTex = new THREE.CanvasTexture(floorTexCanvas);
+      floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
+      floorTex.repeat.set(12, 9);
+
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(24, 18),
+        new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.75, metalness: 0.1 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      // Clinic Walls
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x1c2a30, roughness: 0.85 });
+      const stripeMat = new THREE.MeshStandardMaterial({ color: 0x0f7c8a, roughness: 0.4 });
+
+      function addWall(w, h, d, x, y, z) {
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+        wall.position.set(x, y, z);
+        wall.receiveShadow = true;
+        scene.add(wall);
+      }
+      addWall(24, 4.4, 0.3, 0, 2.2, -9); // Back wall
+      addWall(0.3, 4.4, 18, -12, 2.2, 0); // Left wall
+      addWall(0.3, 4.4, 18, 12, 2.2, 0);  // Right wall
+      addWall(24, 0.18, 0.34, 0, 2.6, -8.98); // Accent stripe via mesh
+      const backStripe = new THREE.Mesh(new THREE.BoxGeometry(23.6, 0.18, 0.08), stripeMat);
+      backStripe.position.set(0, 2.4, -8.82);
+      scene.add(backStripe);
+
+      // Wall Signboard
+      const signSp = makeTextSprite(`PRIMARY HEALTH CENTRE • ABHA SCREENING BAY`, `rgba(17, 26, 30, 0.92)`, `#63c7d6`);
+      signSp.scale.set(6.5, 1.1, 1);
+      signSp.position.set(0, 3.5, -8.7);
+      scene.add(signSp);
+
+      // Empty Waiting Bench (Strictly Zero Bot Patients!)
+      const benchGroup = new THREE.Group();
+      const benchSeat = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 0.7), new THREE.MeshStandardMaterial({ color: 0x38515c }));
+      benchSeat.position.y = 0.48;
+      benchSeat.castShadow = true;
+      benchGroup.add(benchSeat);
+      [-1.4, 1.4].forEach((bx) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.46, 0.55), new THREE.MeshStandardMaterial({ color: 0x111a1e }));
+        leg.position.set(bx, 0.23, 0);
+        benchGroup.add(leg);
+      });
+      benchGroup.position.set(-1.5, 0, -7.2);
+      scene.add(benchGroup);
+
+      // ==================== ABHA KIOSK STATION (Monitor, Keyboard, Mouse, Solar/Battery) ====================
+      const kioskGroup = new THREE.Group();
+      kioskGroup.position.set(KIOSK_POS.x, 0, KIOSK_POS.z);
+
+      const desk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.95, 1.0), new THREE.MeshStandardMaterial({ color: 0x263940, roughness: 0.5 }));
+      desk.position.y = 0.475;
+      desk.castShadow = true;
+      desk.receiveShadow = true;
+      kioskGroup.add(desk);
+
+      // Monitor Stand & Screen
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.35, 0.14), new THREE.MeshStandardMaterial({ color: 0x111a1e }));
+      stand.position.set(0, 1.1, -0.15);
+      kioskGroup.add(stand);
+
+      const monitorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.72, 0.08), new THREE.MeshStandardMaterial({ color: 0x111a1e }));
+      monitorFrame.position.set(0, 1.45, -0.12);
+      monitorFrame.castShadow = true;
+      kioskGroup.add(monitorFrame);
+
+      const screenMat = new THREE.MeshBasicMaterial({ color: 0x63c7d6 });
+      const monitorScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.6), screenMat);
+      monitorScreen.position.set(0, 1.45, -0.075);
+      kioskGroup.add(monitorScreen);
+
+      // Keyboard & Mouse
+      const keyboard = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.04, 0.2), new THREE.MeshStandardMaterial({ color: 0x152024 }));
+      keyboard.position.set(-0.08, 0.97, 0.2);
+      kioskGroup.add(keyboard);
+      const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 0.13), new THREE.MeshStandardMaterial({ color: 0x63c7d6 }));
+      mouse.position.set(0.32, 0.97, 0.2);
+      kioskGroup.add(mouse);
+
+      // Solar / LiFePO4 Battery Backup Unit beside Kiosk
+      const batteryBox = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.85, 0.6), new THREE.MeshStandardMaterial({ color: 0x163840, roughness: 0.4 }));
+      batteryBox.position.set(1.5, 0.425, 0);
+      batteryBox.castShadow = true;
+      kioskGroup.add(batteryBox);
+      const solarPanel = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.06, 0.66), new THREE.MeshStandardMaterial({ color: 0x0e4f66, metalness: 0.6, roughness: 0.2 }));
+      solarPanel.position.set(1.5, 0.9, 0);
+      solarPanel.rotation.x = 0.22;
+      kioskGroup.add(solarPanel);
+
+      const kioskBeacon = new THREE.Mesh(
+        new THREE.RingGeometry(1.3, 1.48, 32),
+        new THREE.MeshBasicMaterial({ color: 0x63c7d6, side: THREE.DoubleSide })
+      );
+      kioskBeacon.rotation.x = -Math.PI / 2;
+      kioskBeacon.position.y = 0.02;
+      kioskGroup.add(kioskBeacon);
+      beaconMeshes.kiosk = kioskBeacon;
+
+      const kioskLabel = makeTextSprite(`ABHA Kiosk & Solar Unit`, `rgba(12,18,20,0.88)`, `#63c7d6`);
+      kioskLabel.position.set(0, 2.35, 0);
+      kioskGroup.add(kioskLabel);
+
+      scene.add(kioskGroup);
+
+      // ==================== 7 INTERACTIVE 3D SENSOR STATIONS ====================
+      Object.values(SENSORS).forEach((s) => {
+        const sg = new THREE.Group();
+        sg.position.set(s.pos.x, 0, s.pos.z);
+
+        // Pedestal / Platform base
+        const isScale = s.id === `hx711`;
+        const ped = new THREE.Mesh(
+          isScale ? new THREE.BoxGeometry(1.1, 0.14, 1.1) : new THREE.BoxGeometry(0.9, 0.95, 0.8),
+          new THREE.MeshStandardMaterial({ color: 0x213138, roughness: 0.5 })
+        );
+        ped.position.y = isScale ? 0.07 : 0.475;
+        ped.castShadow = true;
+        ped.receiveShadow = true;
+        sg.add(ped);
+
+        // Distinct sensor hardware geometry
+        if (s.id === `ad8232`) {
+          const osc = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.4, 0.35), new THREE.MeshStandardMaterial({ color: 0x111a1e }));
+          osc.position.set(0, 1.15, 0);
+          sg.add(osc);
+          const leadRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 8, 20), new THREE.MeshStandardMaterial({ color: 0x63c7d6 }));
+          leadRing.position.set(0.25, 1.0, 0.25);
+          sg.add(leadRing);
+        } else if (s.id === `max30102`) {
+          const clip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.38), new THREE.MeshStandardMaterial({ color: 0x163840 }));
+          clip.position.set(0, 1.06, 0);
+          sg.add(clip);
+          const redLed = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), new THREE.MeshBasicMaterial({ color: 0xf27474 }));
+          redLed.position.set(0, 1.15, 0.12);
+          sg.add(redLed);
+        } else if (s.id === `mlx90614`) {
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.75, 12), new THREE.MeshStandardMaterial({ color: 0x38515c }));
+          pole.position.set(0, 1.32, -0.15);
+          sg.add(pole);
+          const headIr = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.32), new THREE.MeshStandardMaterial({ color: 0xe8b954 }));
+          headIr.position.set(0, 1.65, 0);
+          sg.add(headIr);
+        } else if (s.id === `hx711`) {
+          const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.65, 12), new THREE.MeshStandardMaterial({ color: 0x87d69b }));
+          rod.position.set(0, 0.9, -0.45);
+          sg.add(rod);
+        } else if (s.id === `uart_bp`) {
+          const unit = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.3), new THREE.MeshStandardMaterial({ color: 0x152024 }));
+          unit.position.set(-0.14, 1.11, 0);
+          sg.add(unit);
+          const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.32, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x63c7d6, side: THREE.DoubleSide }));
+          cuff.rotation.z = Math.PI / 2;
+          cuff.position.set(0.22, 1.12, 0.1);
+          sg.add(cuff);
+        } else if (s.id === `gt101`) {
+          const dock = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.42), new THREE.MeshStandardMaterial({ color: 0xf08c70 }));
+          dock.position.set(0, 1.07, 0);
+          sg.add(dock);
+        } else if (s.id === `pcm5102`) {
+          const dac = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.18, 0.32), new THREE.MeshStandardMaterial({ color: 0x38515c }));
+          dac.position.set(0, 1.04, -0.1);
+          sg.add(dac);
+          const band = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.03, 10, 20, Math.PI), new THREE.MeshStandardMaterial({ color: 0x63c7d6 }));
+          band.position.set(0, 1.24, 0.12);
+          sg.add(band);
+        }
+
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.88, 1.02, 28),
+          new THREE.MeshBasicMaterial({ color: s.color, side: THREE.DoubleSide })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.02;
+        sg.add(ring);
+        beaconMeshes[s.id] = ring;
+
+        const lbl = makeTextSprite(s.short, `rgba(12,18,20,0.88)`, `#edf3f5`);
+        lbl.position.set(0, 2.15, 0);
+        sg.add(lbl);
+
+        scene.add(sg);
+      });
+
+      // ==================== SOLE NPC: DOCTOR AI BOSS AT CONSULTATION DESK ====================
+      const docGroup = new THREE.Group();
+      docGroup.position.set(DOCTOR_POS.x, 0, DOCTOR_POS.z);
+
+      const docDesk = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.95, 1.1), new THREE.MeshStandardMaterial({ color: 0x163840, roughness: 0.45 }));
+      docDesk.position.set(0, 0.475, 0.55);
+      docDesk.castShadow = true;
+      docDesk.receiveShadow = true;
+      docGroup.add(docDesk);
+
+      doctorBossMesh = buildHumanAvatar(0xedf3f5, true);
+      doctorBossMesh.position.set(0, 0, -0.55);
+      docGroup.add(doctorBossMesh);
+
+      const docRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.45, 1.62, 32),
+        new THREE.MeshBasicMaterial({ color: 0x87d69b, side: THREE.DoubleSide })
+      );
+      docRing.rotation.x = -Math.PI / 2;
+      docRing.position.set(0, 0.02, 0.55);
+      docGroup.add(docRing);
+      beaconMeshes.doctor = docRing;
+
+      const docLabel = makeTextSprite(`Dr. AI Boss • TinyML Triage`, `rgba(22, 56, 64, 0.95)`, `#87d69b`);
+      docLabel.position.set(0, 2.45, -0.4);
+      docGroup.add(docLabel);
+      scene.add(docGroup);
+
+      // ==================== LOCAL REAL PLAYER AVATAR ====================
+      localPlayerMesh = buildHumanAvatar(AVATAR_HEX[appState.avatarColor] || 0x63c7d6, false);
+      scene.add(localPlayerMesh);
+
+      // Orbit & Input listeners
+      canvas.addEventListener(`mousedown`, (e) => {
+        camOrbit.dragging = true;
+        camOrbit.lastX = e.clientX;
+        camOrbit.lastY = e.clientY;
+      });
+      window.addEventListener(`mouseup`, () => { camOrbit.dragging = false; });
+      window.addEventListener(`mousemove`, (e) => {
+        if (!camOrbit.dragging || !appState.inGame) return;
+        const dx = e.clientX - camOrbit.lastX;
+        const dy = e.clientY - camOrbit.lastY;
+        camOrbit.lastX = e.clientX;
+        camOrbit.lastY = e.clientY;
+        camOrbit.yaw -= dx * 0.006;
+        camOrbit.pitch = Math.max(0.18, Math.min(1.05, camOrbit.pitch + dy * 0.005));
+      });
+      canvas.addEventListener(`wheel`, (e) => {
+        if (!appState.inGame) return;
+        camOrbit.dist = Math.max(4.5, Math.min(14, camOrbit.dist + e.deltaY * 0.004));
+      }, { passive: true });
+
+      window.addEventListener(`resize`, () => {
+        if (!renderer || !camera) return;
+        const w = canvas.clientWidth;
+        const h = Math.max(1, canvas.clientHeight);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      });
+
+      animateThreeScene();
+    }
+
+    function updateLocalPlayerAppearance() {
+      if (!localPlayerMesh) return;
+      const hex = AVATAR_HEX[appState.avatarColor] || 0x63c7d6;
+      localPlayerMesh.userData.torso.material.color.setHex(hex);
+      localPlayerMesh.userData.leftArm.material.color.setHex(hex);
+      localPlayerMesh.userData.rightArm.material.color.setHex(hex);
+    }
+
+    function resetLocalPlayerPosition() {
+      playerPhys.x = 0;
+      playerPhys.z = 2.6;
+      playerPhys.y = 0;
+      playerPhys.vy = 0;
+      playerPhys.rotY = Math.PI;
+    }
+
+    function updateThreeBeaconColors() {
+      if (!threeInited) return;
+      const m = getActiveMission();
+      if (beaconMeshes.kiosk) {
+        beaconMeshes.kiosk.material.color.setHex(appState.stepAbhaCheckin ? 0x87d69b : 0x63c7d6);
+      }
+      if (beaconMeshes.doctor) {
+        beaconMeshes.doctor.material.color.setHex(appState.doctorEvaluation ? 0x87d69b : areRequiredSensorsDone() ? 0xe8b954 : 0x5d7882);
+      }
+      Object.values(SENSORS).forEach((s) => {
+        const ring = beaconMeshes[s.id];
+        if (!ring) return;
+        if (appState.sensorReadings[s.id]) ring.material.color.setHex(0x87d69b);
+        else if (m.sensors.includes(s.id)) ring.material.color.setHex(0xe8b954);
+        else ring.material.color.setHex(0x415861);
+      });
+    }
+
+    function walkToTarget(key) {
+      let dest = null;
+      if (key === `kiosk`) dest = { x: KIOSK_POS.x, z: KIOSK_POS.z + 1.5 };
+      else if (key === `doctor`) dest = { x: DOCTOR_POS.x, z: DOCTOR_POS.z + 1.9 };
+      else if (SENSORS[key]) dest = { x: SENSORS[key].pos.x * 0.82, z: SENSORS[key].pos.z * 0.82 };
+      if (dest) walkGuideTarget = dest;
+    }
+
+    function setTouchMove(dir, active) {
+      touchMove[dir] = active;
+      if (active) walkGuideTarget = null;
+    }
+
+    function triggerNearestInteraction() {
+      if (currentNearestTarget) openInteractionModal(currentNearestTarget);
+    }
+
+    function syncRemotePlayersThree(now) {
+      // Remove stale remote players (>10s) or players in different rooms
+      Object.keys(remotePlayerMeshes).forEach((pid) => {
+        const p = appState.remotePlayers[pid];
+        if (!p || !appState.activeServer || p.roomId !== appState.activeServer.id || now - p.lastSeen > 10000) {
+          scene.remove(remotePlayerMeshes[pid]);
+          delete remotePlayerMeshes[pid];
+        }
+      });
+
+      // Add/update active real players
+      if (!appState.activeServer) return;
+      Object.values(appState.remotePlayers).forEach((p) => {
+        if (p.roomId !== appState.activeServer.id || now - p.lastSeen > 10000) return;
+        let mesh = remotePlayerMeshes[p.id];
+        if (!mesh) {
+          mesh = buildHumanAvatar(AVATAR_HEX[p.color] || 0x63c7d6, false);
+          const tag = makeTextSprite(p.name, `rgba(12,18,20,0.86)`, `#edf3f5`);
+          tag.position.y = 2.25;
+          mesh.add(tag);
+          scene.add(mesh);
+          remotePlayerMeshes[p.id] = mesh;
+        }
+        mesh.position.x += (p.x - mesh.position.x) * 0.25;
+        mesh.position.z += (p.z - mesh.position.z) * 0.25;
+        mesh.rotation.y = p.rotY || 0;
+        if (p.walking) {
+          const swing = Math.sin(now * 0.01) * 0.45;
+          mesh.userData.leftLeg.rotation.x = swing;
+          mesh.userData.rightLeg.rotation.x = -swing;
+        } else {
+          mesh.userData.leftLeg.rotation.x = 0;
+          mesh.userData.rightLeg.rotation.x = 0;
+        }
+      });
+    }
+
+    let prevFrameTs = performance.now();
+
+    function animateThreeScene() {
+      requestAnimationFrame(animateThreeScene);
+      if (!appState.inGame || !renderer || !scene || !camera) return;
+
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - prevFrameTs) / 1000);
+      prevFrameTs = now;
+
+      // Update mission timer
+      if (!appState.missionCompleted && appState.missionStartTime) {
+        const sec = Math.floor((Date.now() - appState.missionStartTime) / 1000);
+        if (sec !== appState.missionElapsedSec) {
+          appState.missionElapsedSec = sec;
+          const tEl = document.getElementById(`hud-mission-timer`);
+          if (tEl) {
+            const mm = String(Math.floor(sec / 60)).padStart(2, `0`);
+            const ss = String(sec % 60).padStart(2, `0`);
+            tEl.textContent = `${mm}:${ss}`;
+          }
+        }
+      }
+
+      // Check if typing inside chat or modal
+      const activeTag = document.activeElement ? document.activeElement.tagName : ``;
+      const modalOpen = !document.getElementById(`modal-overlay`).classList.contains(`hidden`)
+        || !document.getElementById(`ws-modal-overlay`).classList.contains(`hidden`);
+      const allowMove = !modalOpen && activeTag !== `INPUT` && activeTag !== `TEXTAREA` && activeTag !== `SELECT`;
+
+      let moveX = 0;
+      let moveZ = 0;
+
+      if (allowMove) {
+        if (keysDown.KeyW || keysDown.ArrowUp || touchMove.up) moveZ -= 1;
+        if (keysDown.KeyS || keysDown.ArrowDown || touchMove.down) moveZ += 1;
+        if (keysDown.KeyA || keysDown.ArrowLeft || touchMove.left) moveX -= 1;
+        if (keysDown.KeyD || keysDown.ArrowRight || touchMove.right) moveX += 1;
+
+        if (moveX !== 0 || moveZ !== 0) {
+          walkGuideTarget = null;
+        } else if (walkGuideTarget) {
+          const dx = walkGuideTarget.x - playerPhys.x;
+          const dz = walkGuideTarget.z - playerPhys.z;
+          const d = Math.hypot(dx, dz);
+          if (d < 0.25) {
+            walkGuideTarget = null;
+          } else {
+            playerPhys.x += (dx / d) * 4.5 * dt;
+            playerPhys.z += (dz / d) * 4.5 * dt;
+            playerPhys.rotY = Math.atan2(dx, dz);
+            playerPhys.walking = true;
+          }
+        }
+      }
+
+      if (moveX !== 0 || moveZ !== 0) {
+        const len = Math.hypot(moveX, moveZ);
+        const nx = moveX / len;
+        const nz = moveZ / len;
+        const speed = (keysDown.ShiftLeft || keysDown.ShiftRight) ? 6.6 : 4.4;
+
+        // Rotate input vector by camera yaw
+        const sinY = Math.sin(camOrbit.yaw);
+        const cosY = Math.cos(camOrbit.yaw);
+        const worldDx = nx * cosY + nz * sinY;
+        const worldDz = -nx * sinY + nz * cosY;
+
+        playerPhys.x += worldDx * speed * dt;
+        playerPhys.z += worldDz * speed * dt;
+        playerPhys.rotY = Math.atan2(worldDx, worldDz);
+        playerPhys.walking = true;
+      } else if (!walkGuideTarget) {
+        playerPhys.walking = false;
+      }
+
+      // Jump physics
+      if (allowMove && keysDown.Space && playerPhys.y <= 0.001) {
+        playerPhys.vy = 5.2;
+      }
+      playerPhys.y += playerPhys.vy * dt;
+      playerPhys.vy -= 14.5 * dt;
+      if (playerPhys.y < 0) {
+        playerPhys.y = 0;
+        playerPhys.vy = 0;
+      }
+
+      // Room bounds clamp
+      playerPhys.x = Math.max(-10.8, Math.min(10.8, playerPhys.x));
+      playerPhys.z = Math.max(-7.6, Math.min(7.8, playerPhys.z));
+
+      // Apply to avatar mesh
+      localPlayerMesh.position.set(playerPhys.x, playerPhys.y, playerPhys.z);
+      localPlayerMesh.rotation.y = playerPhys.rotY;
+
+      if (playerPhys.walking) {
+        const swing = Math.sin(now * 0.012) * 0.55;
+        localPlayerMesh.userData.leftLeg.rotation.x = swing;
+        localPlayerMesh.userData.rightLeg.rotation.x = -swing;
+        localPlayerMesh.userData.leftArm.rotation.x = -swing * 0.7;
+        localPlayerMesh.userData.rightArm.rotation.x = swing * 0.7;
+      } else {
+        localPlayerMesh.userData.leftLeg.rotation.x = 0;
+        localPlayerMesh.userData.rightLeg.rotation.x = 0;
+        localPlayerMesh.userData.leftArm.rotation.x = 0;
+        localPlayerMesh.userData.rightArm.rotation.x = 0;
+      }
+
+      // Doctor AI Boss idle look toward player
+      if (doctorBossMesh) {
+        const dx = playerPhys.x - DOCTOR_POS.x;
+        const dz = playerPhys.z - (DOCTOR_POS.z - 0.55);
+        doctorBossMesh.rotation.y = Math.atan2(dx, dz);
+      }
+
+      // GTA-style Third-Person Camera
+      const camX = playerPhys.x + Math.sin(camOrbit.yaw) * Math.cos(camOrbit.pitch) * camOrbit.dist;
+      const camY = Math.max(1.2, playerPhys.y + 1.4 + Math.sin(camOrbit.pitch) * camOrbit.dist);
+      const camZ = playerPhys.z + Math.cos(camOrbit.yaw) * Math.cos(camOrbit.pitch) * camOrbit.dist;
+      camera.position.set(camX, camY, camZ);
+      camera.lookAt(playerPhys.x, playerPhys.y + 1.25, playerPhys.z);
+
+      // Proximity Detection for Kiosk, 7 Sensors, and Doctor AI Boss
+      const candidates = [
+        { key: `kiosk`, label: `ABHA Screening Kiosk & Solar Unit`, sub: `Press E to Check-In or Sync HL7 FHIR R4`, dist: Math.hypot(playerPhys.x - KIOSK_POS.x, playerPhys.z - KIOSK_POS.z), radius: 2.3 },
+        { key: `doctor`, label: `Dr. AI Boss • Consultation Desk`, sub: `Press E for STM32 TinyML Risk Evaluation`, dist: Math.hypot(playerPhys.x - DOCTOR_POS.x, playerPhys.z - (DOCTOR_POS.z + 0.5)), radius: 2.5 },
+        ...Object.values(SENSORS).map((s) => ({
+          key: s.id,
+          label: s.title,
+          sub: `Press E to acquire ${s.chip} telemetry`,
+          dist: Math.hypot(playerPhys.x - s.pos.x, playerPhys.z - s.pos.z),
+          radius: 2.1
+        }))
+      ];
+      candidates.sort((a, b) => a.dist - b.dist);
+      const hit = candidates[0] && candidates[0].dist <= candidates[0].radius ? candidates[0] : null;
+      currentNearestTarget = hit ? hit.key : null;
+
+      const promptEl = document.getElementById(`interact-prompt`);
+      const lblEl = document.getElementById(`interact-label`);
+      const subEl = document.getElementById(`interact-sub`);
+      if (promptEl && lblEl && subEl) {
+        if (hit) {
+          lblEl.textContent = hit.label;
+          subEl.textContent = hit.sub;
+          promptEl.classList.remove(`hidden`);
+        } else {
+          promptEl.classList.add(`hidden`);
+        }
+      }
+
+      // Broadcast real player position at ~12 Hz
+      const wallNow = Date.now();
+      if (wallNow - lastPosBroadcast > 85) {
+        lastPosBroadcast = wallNow;
+        PhcWsClient.send(`PLAYER_POS`, {
+          name: appState.patientName,
+          abhaId: appState.abhaId,
+          color: appState.avatarColor,
+          x: +playerPhys.x.toFixed(2),
+          z: +playerPhys.z.toFixed(2),
+          rotY: +playerPhys.rotY.toFixed(2),
+          walking: playerPhys.walking
+        });
+      }
+
+      syncRemotePlayersThree(wallNow);
+      renderer.render(scene, camera);
+    }
+
+    /* =========================================================================
+       GLOBAL KEYBOARD & MULTIPLAYER EVENT HOOKS
+       ========================================================================= */
+    window.addEventListener(`keydown`, (e) => {
+      keysDown[e.code] = true;
+      const activeTag = document.activeElement ? document.activeElement.tagName : ``;
+      if (e.code === `Escape`) {
+        closeActiveModal();
+        closeWsInspector();
+        return;
+      }
+      if (!appState.inGame || activeTag === `INPUT` || activeTag === `TEXTAREA` || activeTag === `SELECT`) return;
+      if (e.code === `KeyE`) {
+        e.preventDefault();
+        triggerNearestInteraction();
+      }
+    });
+    window.addEventListener(`keyup`, (e) => {
+      keysDown[e.code] = false;
+    });
+
+    function registerMultiplayerListeners() {
+      PhcWsClient.on(`PLAYER_JOIN`, (pkt) => {
+        appState.remotePlayers[pkt.senderId] = {
+          id: pkt.senderId,
+          roomId: pkt.roomId,
+          name: pkt.payload.name,
+          abhaId: pkt.payload.abhaId,
+          color: pkt.payload.color,
+          x: 0,
+          z: 2.6,
+          rotY: Math.PI,
+          walking: false,
+          lastSeen: Date.now()
+        };
+        if (appState.inGame && appState.activeServer && pkt.roomId === appState.activeServer.id) {
+          addChatSystemMessage(`${pkt.payload.name} joined this PHC clinic.`);
+          updateHudAll();
+        } else {
+          renderServerBrowser();
+        }
+      });
+
+      PhcWsClient.on(`PLAYER_POS`, (pkt) => {
+        appState.remotePlayers[pkt.senderId] = {
+          id: pkt.senderId,
+          roomId: pkt.roomId,
+          name: pkt.payload.name,
+          abhaId: pkt.payload.abhaId,
+          color: pkt.payload.color,
+          x: pkt.payload.x,
+          z: pkt.payload.z,
+          rotY: pkt.payload.rotY,
+          walking: pkt.payload.walking,
+          lastSeen: Date.now()
+        };
+      });
+
+      PhcWsClient.on(`PLAYER_LEAVE`, (pkt) => {
+        delete appState.remotePlayers[pkt.senderId];
+        if (appState.inGame && appState.activeServer && pkt.roomId === appState.activeServer.id) {
+          addChatSystemMessage(`${pkt.payload.name} left the PHC clinic.`);
+          updateHudAll();
+        } else {
+          renderServerBrowser();
+        }
+      });
+
+      PhcWsClient.on(`CHAT_MSG`, (pkt) => {
+        if (appState.inGame && appState.activeServer && pkt.roomId === appState.activeServer.id) {
+          addChatMessage(pkt.payload.name, pkt.payload.text);
+        }
+      });
+
+      PhcWsClient.on(`SENSOR_READING`, (pkt) => {
+        if (appState.inGame && appState.activeServer && pkt.roomId === appState.activeServer.id) {
+          addChatSystemMessage(`${pkt.payload.name} recorded ${pkt.payload.sensorId.toUpperCase()}: ${pkt.payload.summary}`);
+        }
+      });
+
+      PhcWsClient.on(`MISSION_COMPLETE`, (pkt) => {
+        if (appState.inGame && appState.activeServer && pkt.roomId === appState.activeServer.id) {
+          addChatSystemMessage(`${pkt.payload.name} cleared "${pkt.payload.mission}" (${pkt.payload.score} pts • ${pkt.payload.riskTier})!`);
+        }
+      });
+    }
+
+    /* =========================================================================
+       INITIALIZATION
+       ========================================================================= */
+    async function bootApp() {
+      PhcWsClient.init();
+      registerMultiplayerListeners();
+      await loadPersistedState();
+
+      // Sync avatar color UI after load
+      document.querySelectorAll(`.swatch-btn`).forEach((b) => {
+        b.setAttribute(`aria-pressed`, b.dataset.color === appState.avatarColor ? `true` : `false`);
+      });
+
+      renderMissionSelector();
+      renderServerBrowser();
+      renderLeaderboard();
+
+      // Periodically refresh server room player counts while in lobby
+      setInterval(() => {
+        if (!appState.inGame) renderServerBrowser();
+        else updateHudAll();
+      }, 3000);
+
+      if (window.lucide) lucide.createIcons();
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    window.addEventListener(`DOMContentLoaded`, bootApp);
+  </script>
+</body>
+</html>
